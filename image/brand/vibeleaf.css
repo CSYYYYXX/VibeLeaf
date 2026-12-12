@@ -1,0 +1,120 @@
+/* Native CE shell. Leave editor fonts, document colours and theme preferences to the user. */
+:root {
+  --vl-green: #164e3a;
+  --vl-ink: #1d2823;
+  --vl-mute: #58665d;
+  --vl-line: #e3e6df;
+  --vl-paper: #fafaf7;
+  --vl-canvas: #fff;
+  --vl-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Songti SC", serif;
+}
+body[data-theme="dark"] {
+  --vl-green: #a4d5ba;
+  --vl-ink: #e9f0eb;
+  --vl-mute: #b2bfb5;
+  --vl-line: #38443c;
+  --vl-paper: #1d2520;
+  --vl-canvas: #242c27;
+}
+body .navbar-main.navbar {
+  background: var(--vl-canvas);
+  border-bottom: 1px solid var(--vl-line);
+  box-shadow: none;
+  color: var(--vl-ink);
+}
+body .navbar-main .navbar-brand {
+  color: var(--vl-ink);
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
+  padding-block: 0;
+}
+body .navbar-main .navbar-brand .navbar-logo {
+  height: 28px;
+  width: 28px;
+  margin: 0;
+  background: center / contain no-repeat url('/vibeleaf.svg') !important;
+}
+body[data-theme="dark"] .navbar-main .navbar-logo { filter: brightness(0) invert(.95); }
+body .navbar-main .navbar-brand .navbar-title {
+  font: 600 22px/1.2 var(--vl-serif);
+  color: var(--vl-ink);
+  letter-spacing: -.04em;
+  margin: 0;
+}
+body .navbar-main :is(.navbar-nav, .navbar-header) .nav-link { color: var(--vl-mute); }
+body .navbar-main :is(.navbar-nav, .navbar-header) .nav-link:hover { color: var(--vl-green); }
+body .navbar-main .navbar-container { padding-inline: clamp(18px, 4vw, 64px); }
+body:has(.vl-login) { background: var(--vl-paper); }
+body:has(.vl-login) .navbar-main { background: transparent; border: 0; }
+body:has(.vl-login) .navbar-main a[href="/login"] { display: none; }
+body:has(.vl-login) .navbar-main a[href="/register"] {
+  color: var(--vl-green);
+  background: none;
+  border: 1px solid var(--vl-line);
+  border-radius: 6px;
+  font-size: 14px;
+}
+body main.vl-login {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 360px);
+  gap: clamp(60px, 9vw, 140px);
+  max-width: 1090px;
+  width: 100%;
+  margin: auto;
+  min-height: min(65vh, 690px);
+  padding: 60px 54px;
+  color: var(--vl-ink);
+}
+.vl-frontispiece img { width: 100%; display: block; }
+.vl-login > .container, .vl-login .row, .vl-login .row > div { width: 100%; margin: 0; padding: 0; }
+.vl-login .page-header { text-align: left; padding: 0; border: 0; margin: 0 0 34px; }
+.vl-login .page-header h1, body .project-list-title {
+  font: 500 clamp(32px, 3.6vw, 46px)/1.14 var(--vl-serif);
+  letter-spacing: -.035em;
+  color: var(--vl-ink);
+  margin: 0;
+}
+.vl-login form .form-group { margin: 0 0 22px; }
+.vl-login label { color: var(--vl-mute); font-size: 14px; font-weight: 500; margin-bottom: 7px; }
+.vl-login form .form-control {
+  color: var(--vl-ink);
+  background: var(--vl-canvas);
+  border: 1px solid #cbd2ca;
+  border-radius: 7px;
+  padding-inline: 13px;
+  min-height: 45px;
+  font-size: 16px;
+}
+.vl-login form .form-control:focus, body .project-search input:focus {
+  border-color: var(--vl-green);
+  box-shadow: 0 0 0 3px rgb(22 78 58 / 10%);
+}
+.vl-login .actions { display: grid; gap: 16px; padding: 4px 0 0; }
+body :is(.vl-login, .project-list-wrapper) .btn-primary {
+  background: #164e3a;
+  border: 1px solid #164e3a;
+  color: #fff;
+  border-radius: 7px;
+  font-weight: 500;
+}
+body :is(.vl-login, .project-list-wrapper) .btn-primary:hover { background: #103c2c; }
+.vl-login .actions button { min-height: 44px; width: 100%; }
+.vl-login .actions a { color: var(--vl-mute); justify-self: center; text-underline-offset: 4px; font-size: 13px; }
+body:has(.vl-login) .site-footer { background: transparent; color: var(--vl-mute); border-top: 1px solid var(--vl-line); }
+body:has(.vl-login) .site-footer :is(a, .text-muted) { color: var(--vl-mute); }
+body .project-list-wrapper .project-list-title { font-size: clamp(25px, 2.5vw, 34px); }
+body .project-list-wrapper .project-dash-table { --bs-table-hover-bg: rgb(22 78 58 / 4%); }
+body .project-list-wrapper .project-dash-table :is(th, td) { border-color: var(--vl-line); }
+body .project-list-wrapper .project-dash-table th { color: var(--vl-mute); font-size: 13px; }
+body .project-dash-table .dash-cell-name a { color: var(--vl-ink); font-weight: 500; text-underline-offset: 3px; }
+body .project-dash-table .dash-cell-name a:hover { color: var(--vl-green); }
+body .project-list-sidebar-wrapper-react { background: var(--vl-paper); border-right: 1px solid var(--vl-line); }
+body .project-list-wrapper .project-search input { border-color: var(--vl-line); border-radius: 7px; }
+@media (max-width: 775px) {
+  body main.vl-login { display: block; max-width: 416px; padding: clamp(45px, 9vh, 96px) 24px; min-height: auto; }
+  .vl-frontispiece { display: none; }
+  .vl-login .page-header { margin-bottom: 28px; }
+}
+@media (prefers-reduced-motion: reduce) { .vl-login * { transition: none; } }

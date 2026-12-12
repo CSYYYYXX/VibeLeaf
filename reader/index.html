@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>论文阅读 · VibeLeaf</title>
+  <link rel="icon" href="/vibeleaf.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/reader.css">
+  <script type="module" src="/reader.mjs"></script>
+</head>
+<body>
+  <header>
+    <a class="identity" href="/library" title="返回我的论文" aria-label="返回我的论文">
+      <img src="/vibeleaf.svg" alt="" width="25" height="25">
+      <span>VibeLeaf</span>
+    </a>
+    <span class="path" aria-hidden="true">/</span>
+    <h1 id="title">论文阅读</h1>
+    <a id="editor" class="button" aria-label="打开源码" target="_blank" rel="noopener noreferrer" hidden title="在 Overleaf 打开源码">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6-4 4 4 4m8-8 4 4-4 4M12 3 8 17"/></svg><span>源码</span>
+    </a>
+    <button id="mobile-toggle" aria-label="手机协作" aria-expanded="false" aria-controls="mobile" title="手机协作" hidden>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="1.5" width="11" height="17" rx="2.5"/><path d="M8.5 15.5h3"/></svg>
+      <span class="long">手机协作</span><span class="short">手机</span>
+    </button>
+    <section id="mobile" role="dialog" class="popover" aria-labelledby="mobile-heading" hidden>
+      <div class="section-heading">
+        <h2 id="mobile-heading">手机协作</h2>
+        <button id="mobile-close" aria-label="关闭手机协作面板"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+      </div>
+      <fieldset id="mobile-mode" aria-describedby="mobile-explain">
+        <legend class="visually-hidden">手机指令处理方式</legend>
+        <label><input type="radio" name="delivery" id="mobile-queue" autocomplete="off"><span>仅收集待办</span></label>
+        <label><input type="radio" name="delivery" id="mobile-automatic" checked autocomplete="off"><span>原会话自动处理</span></label>
+      </fieldset>
+      <p id="mobile-explain"></p>
+      <div id="mobile-address" hidden>
+        <div class="section-heading">
+          <strong>手机端网址</strong>
+          <button id="mobile-copy">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M12 4V3H3v9h1"/></svg>复制
+          </button>
+        </div>
+        <a id="mobile-url" target="_blank" rel="noopener noreferrer"></a>
+        <p>手机打开网址，登录同一 Overleaf 账号。</p>
+        <div id="pair-code" hidden>
+          <span>在手机输入</span><output id="code"></output>
+        </div>
+      </div>
+      <details id="mobile-details">
+        <summary>协作范围与限制</summary>
+        <p>只连接这篇论文。沿用当前会话的上下文和工具权限。若 Codex 要求审批，请在电脑确认。</p>
+        <p>每次开启 8 小时，自动处理最多 20 次。手机上用「自己改」替换纯文本时不调用模型。</p>
+      </details>
+      <p id="mobile-http" hidden>当前使用 HTTP 明文传输，请仅在可信网络中使用。</p>
+      <p id="mobile-error" role="alert" hidden></p>
+      <div class="actions">
+        <div>
+          <strong role="status"><span class="dot"></span><span id="mobile-status"></span></strong>
+          <span id="mobile-remaining"></span>
+        </div>
+        <button id="mobile-switch" class="primary">开启 8 小时</button>
+      </div>
+      <p class="awake">请保持电脑唤醒，勿关闭 Codex 和本机阅读器。</p>
+    </section>
+    <a class="button" href="/plugins" title="投稿与协作" aria-label="投稿与协作">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="15" height="13.5" rx="2"/><path d="M6 2v4m8-4v4M3 9h14M6 12h2m3 0h2M6 15h2"/></svg>
+      <span class="long">投稿与协作</span><span class="short">投稿</span>
+    </a>
+    <button id="compile" disabled class="primary" aria-label="重新编译" title="重新编译">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9a7 7 0 0 1 12.5-3L17 8m0-5v5h-5m5 3a7 7 0 0 1-12.5 3L3 12m0 5v-5h5"/></svg>
+      <span>重新编译</span>
+    </button>
+  </header>
+  <nav aria-label="阅读工具">
+    <button id="build" aria-expanded="false" aria-controls="diagnostics">
+      <span class="dot"></span><span id="build-label">连接中</span>
+    </button>
+    <div class="tools" role="group" aria-label="翻页与缩放">
+      <button id="previous" disabled aria-label="上一页" title="上一页">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>
+      </button>
+      <form id="jump">
+        <input id="page" aria-label="跳到第几页" type="text" inputmode="numeric" value="1" autocomplete="off">
+        <span id="pages">/ —</span>
+      </form>
+      <button id="next" disabled aria-label="下一页" title="下一页">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>
+      </button>
+      <span class="separator"></span>
+      <button id="out" aria-label="缩小" title="缩小">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg>
+      </button>
+      <button id="fit" title="适应宽度" aria-label="适应宽度">适宽</button>
+      <button id="in" aria-label="放大" title="放大">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg>
+      </button>
+    </div>
+    <button id="history-toggle" aria-label="协作记录" aria-expanded="false" aria-controls="history">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9a7 7 0 1 1 2 6M3 4v5h5m2-3v4l3 2"/></svg>
+      <span>记录</span><span id="count"></span>
+    </button>
+  </nav>
+  <section id="diagnostics" tabindex="-1" class="popover" aria-label="编译报告" hidden></section>
+  <div id="network" role="alert" hidden></div>
+  <main>
+    <section id="viewer" aria-label="论文 PDF" tabindex="0">
+      <div id="paper"></div>
+      <div id="loading" role="status">正在打开论文…</div>
+    </section>
+    <aside id="history" hidden aria-label="协作记录">
+      <div class="section-heading">
+        <h2>协作记录</h2>
+        <button id="history-close" aria-label="关闭协作记录"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+      </div>
+      <div id="tasks"></div>
+    </aside>
+  </main>
+  <footer>
+    <span id="thread"><span class="dot"></span><span id="thread-name">本机会话</span></span>
+    <span id="hint">选中文字，讨论或修改</span>
+    <button id="resume" aria-controls="selection" hidden>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 12 9-9 4 4-9 9-5 1zM11 5l4 4"/></svg>
+      继续草稿
+    </button>
+  </footer>
+  <form id="selection" class="popover" aria-label="发送 PDF 选区给 Codex" hidden>
+    <div class="section-heading">
+      <h2>批注<span id="selection-page"></span></h2>
+      <button id="delete-note" type="button" hidden aria-label="丢弃草稿" title="丢弃草稿">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M7 5V2h6v3m-8 0 1 13h8l1-13M8 8l.5 7M12 8l-.5 7"/></svg>
+      </button>
+      <button id="discard" type="button" aria-label="收起批注" title="收起批注 (Esc)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+    </div>
+    <blockquote id="quote"></blockquote>
+    <label class="visually-hidden" for="instruction">给 Codex 留言</label>
+    <textarea id="instruction" rows="2" maxlength="1200" placeholder="想讨论什么？可以只发送选区"></textarea>
+    <p id="note-info" hidden></p>
+    <p id="selection-error" role="alert" hidden></p>
+    <div class="actions">
+      <fieldset>
+        <legend class="visually-hidden">处理方式</legend>
+        <label><input name="intent" type="radio" value="discuss" checked><span>讨论</span></label>
+        <label><input name="intent" type="radio" value="edit"><span>直接修改</span></label>
+      </fieldset>
+      <button class="primary" id="send" type="submit" title="⌘ / Ctrl + Enter">
+        <span>发送给 Codex</span>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+      </button>
+    </div>
+  </form>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

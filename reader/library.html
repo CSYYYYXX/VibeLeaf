@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>我的论文 · VibeLeaf</title>
+  <link rel="icon" href="/vibeleaf.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/library.css">
+  <script type="module" src="/library.mjs"></script>
+</head>
+<body>
+  <header>
+    <div class="frame">
+      <div class="identity">
+        <img src="/vibeleaf.svg" alt="" width="30" height="30">
+        VibeLeaf
+      </div>
+      <nav aria-label="协作工具">
+        <a id="mobile" target="_blank" rel="noopener noreferrer" aria-label="手机协作" title="手机协作" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="1.5" width="11" height="17" rx="2.5"/><path d="M8.5 15.5h3"/></svg>
+          <span>手机协作</span>
+        </a>
+        <a id="connections" target="_blank" rel="noopener noreferrer" aria-label="连接设置" title="连接设置" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 12 4-4M6 9l-2 2a3.55 3.55 0 0 0 5 5l2-2M9 6l2-2a3.55 3.55 0 0 1 5 5l-2 2"/></svg>
+          <span>连接设置</span>
+        </a>
+        <a id="create" class="primary" target="_blank" rel="noopener noreferrer" title="前往 Overleaf 项目列表新建论文" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-6-6v12"/></svg>
+          新建论文
+        </a>
+      </nav>
+    </div>
+  </header>
+  <main class="frame">
+    <div class="bar">
+      <div class="heading">
+        <h1>我的论文</h1>
+        <span id="count" role="status"></span>
+      </div>
+      <form role="search" id="filter">
+        <label>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.75"/><path d="m13 13 4 4"/></svg>
+          <input id="query" aria-label="搜索论文名称" type="search" placeholder="搜索论文名称" autocomplete="off" aria-keyshortcuts="/" maxlength="200">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <button id="refresh" aria-label="刷新论文列表" title="刷新论文列表">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9a7 7 0 0 1 12.5-3L17 8m0-5v5h-5m5 3a7 7 0 0 1-12.5 3L3 12m0 5v-5h5"/></svg>
+        </button>
+      </form>
+    </div>
+    <section aria-label="论文列表" id="library" aria-busy="true">
+      <div class="columns">
+        <button id="sort-name" data-sort="name" title="按名称排序">论文名称<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14m-5-5 5 5 5-5"/></svg></button>
+        <button id="sort-date" data-sort="date" title="按修改时间排序">最后修改<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14m-5-5 5 5 5-5"/></svg></button>
+        <span>打开方式</span>
+      </div>
+      <ul id="papers"></ul>
+      <div id="message">
+        <svg id="empty-mark" viewBox="0 0 112 80" aria-hidden="true" hidden>
+          <path d="M5 19 50 30l6 4 6-4 45-11v45L62 74H50L5 64Z" fill="#e4ede4"/>
+          <path d="M11 11q23-2 45 13 22-15 45-13v45Q80 54 56 69 32 54 11 56Z" fill="#fff"/>
+          <path d="M56 24v45M18 21q15 0 28 8M18 29q15 0 28 8M18 37q15 0 28 8M18 45q10 0 17 4M65 29q13-8 28-8M65 37q13-8 28-8M65 45q13-8 28-8M65 53l11-5" opacity=".55"/>
+          <path d="M78 2h10v21l-5-3-5 7z" fill="currentColor"/>
+        </svg>
+        <p id="status" role="status">正在读取论文…</p>
+        <a id="import" target="_blank" rel="noopener noreferrer" hidden>在 Overleaf 新建或导入
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9"/></svg>
+        </a>
+        <button id="retry" hidden>重试</button>
+        <button id="reset" hidden>清除搜索</button>
+      </div>
+    </section>
+    <p id="limit" hidden>仅显示前 100 篇，请按名称搜索其他论文。</p>
+  </main>
+  <template id="paper">
+    <li>
+      <button class="name">
+        <svg class="folio" viewBox="0 0 44 56" aria-hidden="true">
+          <path d="M5 5h37v49H5z" fill="#e3e6df" stroke="none"/>
+          <path d="M1 1h37v49H1z" fill="#fff" stroke="#afbfb3"/>
+          <path d="M7 1v49" stroke="#bdcbbf"/>
+          <path d="M12 10h19m-19 4h12" stroke-width="2"/>
+          <path d="M12 21h19m-19 4h19m-19 4h14m-14 5h19m-19 4h17" stroke="#a8b6a9"/>
+        </svg>
+        <span class="paper-title"></span>
+      </button>
+      <time></time>
+      <div class="actions">
+        <a target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6-4 4 4 4m8-8 4 4-4 4M12 3 8 17"/></svg>
+          <span>源码</span>
+        </a>
+        <button class="open">
+          <span>阅读</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+        </button>
+      </div>
+      <p class="error" role="alert" hidden></p>
+    </li>
+  </template>
+</body>
+</html>

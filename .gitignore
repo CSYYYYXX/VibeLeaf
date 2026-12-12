@@ -1,0 +1,15 @@
+node_modules/
+workbench/app.html
+workbench/NOTICES.txt
+workbench/pdfjs/
+.DS_Store
+.env
+.env.*
+*.cookies*
+*.connection.json
+*.pem
+*.key
+*.log
+*.tar.gz
+coverage/
+dist/

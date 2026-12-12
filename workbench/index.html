@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>论文待办 · VibeLeaf</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font: 14px/1.55 system-ui, -apple-system, "PingFang SC", sans-serif;
+      --ink: light-dark(#1d2823, #f0f0e9);
+      --paper: light-dark(#fff, #222624);
+      --shade: light-dark(#fafaf7, #2d322f);
+      --line: light-dark(#e3e6df, #484f4a);
+      --muted: light-dark(#59665f, #bdc7c0);
+      --pine: light-dark(#164e3a, #95d7bc);
+      --error: light-dark(#923925, #ffbba5);
+      color: var(--ink);
+      background: var(--paper);
+    }
+    * { box-sizing: border-box; min-width: 0; }
+    body, h1, p { margin: 0; }
+    main, section, form { display: grid; gap: 11px; overflow-wrap: anywhere; }
+    main { max-width: 720px; margin: auto; padding: clamp(12px, 4vw, 22px); }
+    header { border-bottom: 1px solid var(--line); padding-bottom: 11px; }
+    .row, .inline, button, a, h1, label { display: flex; align-items: center; gap: 7px; }
+    .row { flex-wrap: wrap; justify-content: space-between; }
+    h1 { font-size: 14px; font-weight: 560; }
+    h1 span { font: 600 19px/1.2 Georgia, serif; color: var(--pine); }
+    svg { flex: none; height: 16px; width: 16px; stroke: currentColor; stroke-width: 1.55; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .meta, #status { font-size: 12px; color: var(--muted); }
+    #count { font-variant-numeric: tabular-nums; }
+    #status:empty { display: none; }
+    #status[data-error] { color: var(--error); }
+    a { color: var(--pine); text-decoration: none; gap: 4px; }
+    a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    #project-link svg { height: 13px; width: 13px; }
+    select, textarea, button { color: inherit; font: inherit; border: 1px solid var(--line); border-radius: 6px; }
+    select, textarea { width: 100%; padding: 7px 9px; background-color: var(--paper); font-size: 13px; }
+    select { cursor: pointer; }
+    textarea { resize: vertical; min-height: 60px; }
+    textarea::placeholder { color: var(--muted); }
+    button { min-height: 28px; padding: 4px 5px; color: var(--pine); background: transparent; cursor: pointer; justify-content: center; }
+    button:enabled:hover { background: var(--shade); }
+    button:disabled { opacity: .42; cursor: default; }
+    :focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
+    #intent { color: var(--pine); font-weight: 600; }
+    #instruction { white-space: pre-wrap; background: var(--shade); padding: 9px 12px; border-left: 2px solid var(--pine); }
+    form { margin-top: 2px; gap: 8px; }
+    label { font-weight: 560; font-size: 13px; }
+    #send { color: #fff; font-size: 13px; padding: 7px 12px; background: #164e3a; border-color: transparent; }
+    #send:enabled:hover { background: #103c2d; }
+    [hidden] { display: none !important; }
+    @media (max-width: 330px) {
+      #send { width: 100%; }
+      .row { gap: 6px; }
+      #pager { gap: 3px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="row">
+      <h1><span>VibeLeaf</span>论文待办</h1>
+      <div class="inline meta">
+        <span id="count"></span>
+        <div class="inline" id="pager" hidden>
+          <button id="previous" aria-label="上一条" title="上一条">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>
+          </button>
+          <button id="next" aria-label="下一条" title="下一条">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <p id="status" role="status">正在读取待办…</p>
+    <section id="tasks" hidden aria-label="论文待办">
+      <select id="task" aria-label="切换待办"></select>
+      <div class="row meta">
+        <div class="inline">
+          <span id="intent"></span>
+          <span id="location"></span>
+        </div>
+        <a id="project-link" target="_blank" rel="noopener noreferrer">
+          打开项目
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9"/></svg>
+        </a>
+      </div>
+      <p id="instruction"></p>
+    </section>
+    <form id="discussion" hidden>
+      <textarea id="message" aria-label="讨论选区" rows="2" maxlength="2000" placeholder="补充问题，或留空讨论原文"></textarea>
+      <div class="row">
+        <span class="meta">仅讨论，保留待办</span>
+        <button id="send" type="submit" title="⌘ / Ctrl + Enter">
+          <span id="send-label">发到当前会话</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+        </button>
+      </div>
+    </form>
+  </main>
+  <!-- BUNDLED_WORKBENCH -->
+</body>
+</html>

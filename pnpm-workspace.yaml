@@ -1,0 +1,4 @@
+# Use the locked platform binaries. The browser bundle does not need Bun.
+allowBuilds:
+  '@modelcontextprotocol/ext-apps': false
+  esbuild: false

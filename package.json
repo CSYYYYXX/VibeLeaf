@@ -1,0 +1,28 @@
+{
+  "name": "vibeleaf",
+  "version": "0.5.0",
+  "license": "AGPL-3.0-only",
+  "description": "PDF selection, contextual review and verified LaTeX edits for self-hosted Overleaf.",
+  "packageManager": "pnpm@11.25.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "test": "node --test",
+    "build:workbench": "node workbench/build.mjs",
+    "release": "pnpm test && pnpm build:workbench && node scripts/release.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "overleaf-web-mcp": "1.4.1",
+    "pdfjs-dist": "6.5.438",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "1.1.2",
+    "@napi-rs/canvas": "1.2.1",
+    "esbuild": "0.28.2"
+  }
+}

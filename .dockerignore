@@ -1,0 +1,21 @@
+*
+!dist/
+dist/*
+!dist/icons/
+!dist/icons/**
+!dist/vibeleaf-source.tar.gz
+!dist/vibeleaf-connector.tar.gz
+!image/
+!image/**
+!workbench/
+workbench/*
+!workbench/pdfjs/
+!workbench/pdfjs/**
+workbench/pdfjs/**/* *
+**/*.test.mjs
+**/.DS_Store
+**/.env*
+**/*.pem
+**/*.key
+**/*.cookies*
+**/*.connection.json

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <!-- RESEARCH_CSRF -->
+  <title>投稿与协作 · VibeLeaf</title>
+  <meta name="theme-color" content="#fafaf7">
+  <link rel="icon" href="/vibeleaf.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/research-assets/style.css">
+  <script type="module" src="/research-assets/app.mjs"></script>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <span class="brand"><img src="/vibeleaf.svg" width="25" height="25" alt=""><span>VibeLeaf</span></span>
+      <a id="back" href="/">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg>
+        返回论文
+      </a>
+      <span id="paper" dir="auto"></span>
+      <div class="actions">
+        <button id="reload" aria-label="刷新" title="刷新">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 8a6.7 6.7 0 1 0 0 4m0-8v4h-4"/></svg>
+        </button>
+        <button id="settings" aria-haspopup="dialog" aria-controls="dialog" hidden>管理插件</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="heading title">
+      <h1>投稿与协作</h1>
+      <div class="actions">
+        <button id="export" class="secondary" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 12v4h14v-4"/></svg>
+          导出日历
+        </button>
+        <button class="primary" id="add" aria-haspopup="dialog" aria-controls="dialog" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg>
+          <span id="add-label"></span>
+        </button>
+      </div>
+    </div>
+    <p role="status" id="message">正在加载项目…</p>
+    <nav aria-label="研究插件" id="tabs"></nav>
+    <section id="alerts" aria-label="项目提醒" hidden></section>
+    <section id="content" aria-labelledby="heading" hidden>
+      <div class="agenda">
+        <div class="heading">
+          <h2 id="heading"></h2>
+          <label class="choice" id="filter" hidden><input type="checkbox" id="mine">只看我负责的</label>
+        </div>
+        <div id="entries"></div>
+      </div>
+      <details id="calendar" aria-label="截止日期月历" hidden>
+        <summary>截止日期</summary>
+        <div class="heading">
+          <button id="previous" aria-label="上个月"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></button>
+          <h3 id="month" aria-live="polite"></h3>
+          <button id="next" aria-label="下个月"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
+        </div>
+        <div id="days"></div>
+        <div class="legend"><span>待完成</span><button id="today">回到本月</button></div>
+        <p class="hint">日期按各事项的截止时区标注。</p>
+      </details>
+    </section>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <form id="form">
+      <div class="heading dialog-heading">
+        <h2 id="dialog-title"></h2>
+        <button type="button" id="close" aria-label="关闭">×</button>
+      </div>
+      <div id="fields"></div>
+      <p id="preview" role="status" hidden></p>
+      <p id="error" role="alert"></p>
+      <footer>
+        <button id="cancel" type="button">取消</button>
+        <button id="save" class="primary" type="submit">保存</button>
+      </footer>
+    </form>
+  </dialog>
+</body>
+</html>
