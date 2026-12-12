@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 
 const web = '/overleaf/services/web'
+const useChinese = String.raw`(document.cookie.match(/(?:^|;\s*)vibeleaf-lang=(en|zh-CN)(?:;|$)/)?.[1] ?? navigator.language).toLowerCase().startsWith('zh')`
 
 function insert(file, marker, replacement) {
   const path = join(web, file)
@@ -33,14 +34,16 @@ if (process.argv[2] === 'frontend') {
       '      )}\n' +
       '      {toolbarInfoLoaded && ('
   )
+  const accountMenu = 'frontend/js/shared/components/navbar/account-menu-items.tsx'
+  insert(accountMenu, '  const logOutFormId =', `  const vlChinese = typeof document !== 'undefined' && ${useChinese}\n  const logOutFormId =`)
   insert(
-    'frontend/js/shared/components/navbar/account-menu-items.tsx',
+    accountMenu,
     '      {showSubscriptionLink ? (',
     '      <NavDropdownLinkItem href="/user/agent-connections">\n' +
-      '        连接设置\n' +
+      "        {vlChinese ? '连接设置' : 'Agent connections'}\n" +
       '      </NavDropdownLinkItem>\n' +
-      '      <NavDropdownLinkItem href="/mobile">手机协作</NavDropdownLinkItem>\n' +
-      '      <NavDropdownLinkItem href="/user/agent-connections/source">VibeLeaf 源码</NavDropdownLinkItem>\n' +
+      '      <NavDropdownLinkItem href="/mobile">{vlChinese ? "手机协作" : "Mobile reader"}</NavDropdownLinkItem>\n' +
+      '      <NavDropdownLinkItem href="/user/agent-connections/source">{vlChinese ? "VibeLeaf 源码" : "VibeLeaf source"}</NavDropdownLinkItem>\n' +
       '      {showSubscriptionLink ? ('
   )
 } else if (process.argv[2] === 'webpack') {
@@ -74,7 +77,13 @@ if (process.argv[2] === 'frontend') {
   insert(
     `${settings}.pug`,
     '\t\t#settings-page-root',
-    "\t\t.container.pt-3\n\t\t\ta.btn.btn-outline-primary.btn-sm(href='/user/agent-connections') 连接设置\n\t\t#settings-page-root"
+    [
+      '\t\t.container.pt-3',
+      "\t\t\ta#vl-connections.btn.btn-outline-primary.btn-sm(href='/user/agent-connections') Agent connections",
+      '\t\t\tscript(nonce=scriptNonce).',
+      `\t\t\t\tif (${useChinese}) document.getElementById('vl-connections').textContent = '连接设置'`,
+      '\t\t#settings-page-root',
+    ].join('\n')
   )
   unlinkSync(join(web, `${settings}.js`))
 } else {

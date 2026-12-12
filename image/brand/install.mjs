@@ -33,7 +33,7 @@ for (const [status, color] of Object.entries({ compiling: '#bd792b', compiled: '
   const badge = '<circle cx="25" cy="24.5" r="5" fill="' + color + '" stroke="white" stroke-width="1.8"/>'
   writeFileSync(join(assets, 'favicon-' + status + '.svg'), symbol.replace('</svg>', badge + '</svg>'))
 }
-replaceOnce('layout-base', '\t\tblock _headLinks', "\t\tlink(rel='stylesheet' href='/vibeleaf.css?v=0.5.0')\n\t\tblock _headLinks")
+replaceOnce('layout-base', '\t\tblock _headLinks', "\t\tlink(rel='stylesheet' href='/vibeleaf.css?v=0.6.0')\n\t\tblock _headLinks")
 replaceOnce('user/login', '\tmain#main-content.content', [
   '\tmain#main-content.content.vl-login',
   '\t\t.vl-frontispiece(aria-hidden="true")',

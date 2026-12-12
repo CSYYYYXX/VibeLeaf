@@ -15,14 +15,17 @@ const common = [
   'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'LICENSE', 'NOTICE.md',
   'mcp.mjs', 'connect.mjs', 'codex-queue.mjs', 'tasks.mjs', 'companion.mjs',
   'mobile-author.mjs', 'mobile-relay.mjs', 'image/brand/vibeleaf.svg',
+  'image/locale.mjs', 'image/language.mjs',
   'image/research/index.html', 'image/research/app.mjs', 'image/research/style.css',
   'reader/index.html', 'reader/reader.mjs', 'reader/reader.css',
   'reader/library.html', 'reader/library.mjs', 'reader/library.css',
 ]
 const source = [
   ...common, 'README.md', 'README.zh-CN.md', 'CONTRIBUTING.md', 'SECURITY.md', 'docs/usage.md', 'docs/release.md',
-  'docs/media/wordmark.svg', 'docs/media/reader.gif', 'docs/media/reader.png',
-  'docs/media/mobile-compose.png', 'docs/media/mobile.png', 'docs/media/workspace.png',
+  'docs/media/wordmark.svg', 'image/language.test.mjs',
+  ...['en', 'zh-CN'].flatMap(locale =>
+    ['reader.gif', 'reader.png', 'mobile-compose.png', 'mobile.png', 'workspace.png']
+      .map(file => 'docs/media/' + locale + '/' + file)),
   '.gitignore', '.dockerignore', '.github/workflows/check.yml', 'scripts/release.mjs',
   'tasks.test.mjs', 'mobile-author.test.mjs', 'mobile-relay.test.mjs',
   'workbench/build.mjs', 'workbench/view.mjs', 'workbench/index.html',

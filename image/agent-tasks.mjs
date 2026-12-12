@@ -1,3 +1,4 @@
+import { currentLanguage } from './language.mjs'
 import AuthenticationController from '../../app/src/Features/Authentication/AuthenticationController.mjs'
 import AuthorizationManager from '../../app/src/Features/Authorization/AuthorizationManager.mjs'
 import AuthorizationMiddleware from '../../app/src/Features/Authorization/AuthorizationMiddleware.mjs'
@@ -238,7 +239,7 @@ export default {
         const createdAt = new Date()
         const saved = await db.agentTasks.updateOne(
           { _id: new ObjectId(id), ...owner(req) },
-          { $setOnInsert: { ...task, agentConnectionId, createdAt, updatedAt: createdAt, status: 'pending' } },
+          { $setOnInsert: { ...task, language: currentLanguage(), agentConnectionId, createdAt, updatedAt: createdAt, status: 'pending' } },
           { upsert: true }
         )
         if (!saved.upsertedCount) {

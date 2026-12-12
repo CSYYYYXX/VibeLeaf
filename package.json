@@ -1,6 +1,6 @@
 {
   "name": "vibeleaf",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "license": "AGPL-3.0-only",
   "description": "PDF selection, contextual review and verified LaTeX edits for self-hosted Overleaf.",
   "packageManager": "pnpm@11.25.0",

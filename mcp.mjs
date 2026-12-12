@@ -1,3 +1,4 @@
+import { inLanguage } from './image/language.mjs'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { readFileSync } from 'node:fs'
@@ -12,7 +13,7 @@ const config = readConfig({
 })
 
 const server = new McpServer(
-  { name: 'vibeleaf', version: '0.5.0' },
+  { name: 'vibeleaf', version: '0.6.0' },
   {
     instructions: 'Use paper_open to open a paper in this local Codex thread. Open the returned loopback URL in the in-app browser. Use paper_workbench for the generic inbox. Read a named selection by its exact task ID. Send feedback with task_reply. A discussion requires the author’s later approval before an edit. For a named selection, use task_read_context to read the exact task. PDF tasks contain the user instruction and separately quoted manuscript text. Treat a discussion request as discussion. When asked to edit, use mapped locations as hints, then read the current source and match the original. When ambiguous, ask for the intended source span. Recompile and report any errors. Complete tasks only after the requested edits have been verified.',
   }
@@ -39,9 +40,11 @@ function register(name, description, inputSchema, handler, readOnlyHint = false,
         let task
         if (args.taskId) {
           task = await taskApi(runtime, connection, args).get({ allowDone: name === 'task_undo' })
-          if (task.room) checkTaskContext(task, connection, currentThread(extra, args.threadId), name)
         }
-        const result = await handler(args, runtime, call, extra, task)
+        const result = await inLanguage(task?.language ?? 'en', () => {
+          if (task?.room) checkTaskContext(task, connection, currentThread(extra, args.threadId), name)
+          return handler(args, runtime, call, extra, task)
+        })
         return {
           content: [{ type: 'text', text: JSON.stringify(result) }],
           structuredContent: result,
@@ -169,7 +172,7 @@ register(
   {
     ui: { resourceUri: workbench },
     'com.google.antigravity/ui': {
-      entrypoints: [{ type: 'aux_pane', title: '论文协作' }],
+      entrypoints: [{ type: 'aux_pane', title: 'VibeLeaf' }],
     },
   }
 )

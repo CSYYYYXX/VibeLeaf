@@ -1,3 +1,4 @@
+import { t } from './image/language.mjs'
 import { createHash, randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -14,11 +15,11 @@ export function threadHistory(connection, projectId, threadId) {
 
 export function checkTaskContext(task, connection, threadId, operation) {
   if (task.room && (!threadId || task.room !== threadHistory(connection, task.projectId, threadId).room)) {
-    throw new Error('请在发起选区的 Codex 会话中操作。若客户端未提供会话，请传入本机会话的 CODEX_THREAD_ID。')
+    throw new Error(t('请在发起选区的 Codex 会话中操作。若客户端未提供会话，请传入本机会话的 CODEX_THREAD_ID。', 'Use the Codex chat that created the selection. If the client omits it, pass its local CODEX_THREAD_ID.'))
   }
   if (task.mobile && operation !== 'task_undo' &&
       (task.manual || !['queued', 'read'].includes(task.delivery))) {
-    throw new Error('该手机待办尚未发到会话，或由作者手动替换。')
+    throw new Error(t('该手机待办尚未发到会话，或由作者手动替换。', 'This phone request is waiting for desktop confirmation or is a manual replacement.'))
   }
 }
 
@@ -52,9 +53,9 @@ export function replacement(content, oldText, newText, offset) {
   const at = offset ?? content.indexOf(oldText)
   if (at < 0 || content.slice(at, at + oldText.length) !== oldText ||
       (offset === undefined && content.indexOf(oldText, at + 1) !== -1)) {
-    throw conflict('原文已变化或有多处匹配。请重新读取源码，补全上下文后再修改。')
+    throw conflict(t('原文已变化或有多处匹配。请重新读取源码，补全上下文后再修改。', 'The text changed or has multiple matches. Read the source again and include enough context to identify one match.'))
   }
-  if (oldText === newText) throw new Error('修改前后内容相同')
+  if (oldText === newText) throw new Error(t('修改前后内容相同', 'The replacement is identical to the original.'))
   return { at, content: content.slice(0, at) + newText + content.slice(at + oldText.length) }
 }
 
@@ -99,7 +100,7 @@ export function taskApi(runtime, connection, { projectId, taskId }) {
   async function get({ allowDone = false } = {}) {
     const task = await runtime.http.getJson(url(''))
     if (task.status === 'pending' || (allowDone && task.status === 'done')) return task
-    throw Object.assign(new Error('此选区已完成或已取消'), { code: 'TASK_CLOSED' })
+    throw Object.assign(new Error(t('此选区已完成或已取消', 'This selection has been completed or cancelled.')), { code: 'TASK_CLOSED' })
   }
 
   // A request may have been interrupted between Overleaf's OT write and the receipt.
@@ -114,7 +115,7 @@ export function taskApi(runtime, connection, { projectId, taskId }) {
                Date.now() - Date.parse(record.startedAt) > 120000) {
       await progress({ op: 'release', key: record.key })
     } else {
-      throw conflict('上一次修改仍在进行或需要核对源码，未重复写入。')
+      throw conflict(t('上一次修改仍在进行或需要核对源码，未重复写入。', 'The previous edit is in progress or needs review. No second edit was made.'))
     }
     return get({ allowDone: true })
   }
@@ -156,15 +157,15 @@ export function taskApi(runtime, connection, { projectId, taskId }) {
   async function replace(args) {
     const task = await recover(await get())
     if (task.intent === 'discuss' && (task.mobile || !args.authorApproved)) {
-      throw Object.assign(new Error('选区处于讨论阶段，请先让作者确认修改。'), { code: 'DISCUSSION_ONLY' })
+      throw Object.assign(new Error(t('选区处于讨论阶段，请先让作者确认修改。', 'This selection is under discussion. Get the author’s approval before editing.')), { code: 'DISCUSSION_ONLY' })
     }
     const doc = await runtime.documents.readFile(projectId, args.filePath)
-    if (doc.revision !== args.revision) throw conflict('文件已变化，重新读取源码后再修改。')
+    if (doc.revision !== args.revision) throw conflict(t('文件已变化，重新读取源码后再修改。', 'The file changed. Read the source again before editing.'))
     if (task.mobile && (task.wholePaper || task.lastUndo || task.changes?.length ||
         !task.locations?.length || task.selectedText !== args.oldText ||
         (task.manual && args.newText !== task.instruction) ||
         !safeEdit(doc, args.filePath, args.oldText, args.newText, task.locations))) {
-      throw conflict('手机改稿仅允许替换选区唯一对应的纯文本。请回到电脑核对源码。')
+      throw conflict(t('手机改稿仅允许替换选区唯一对应的纯文本。请回到电脑核对源码。', 'Mobile edits require a unique plain-text selection. Check the source on your computer.'))
     }
     return write(task, doc, args, false)
   }
@@ -174,9 +175,9 @@ export function taskApi(runtime, connection, { projectId, taskId }) {
     const task = await recover(previous)
     if (task.status === 'pending' && task.lastUndo && !task.compile) return compile(true)
     const last = task.changes?.at(-1)
-    if (!last) throw new Error('没有可以撤回的修改')
+    if (!last) throw new Error(t('没有可以撤回的修改', 'There is no edit to undo.'))
     const doc = await runtime.documents.readFile(projectId, last.filePath)
-    if (digest(doc.content) !== last.digest) throw conflict('文件有后续修改，不能自动撤回。请让 Codex 核对差异。')
+    if (digest(doc.content) !== last.digest) throw conflict(t('文件有后续修改，不能自动撤回。请让 Codex 核对差异。', 'The file has newer edits. Ask Codex to review the diff before reverting.'))
     await write(task, doc, {
       filePath: last.filePath, oldText: last.newText, newText: last.oldText, offset: last.at,
     }, true)
@@ -186,7 +187,7 @@ export function taskApi(runtime, connection, { projectId, taskId }) {
   async function compile(finish) {
     const task = await recover(await get())
     if (task.mobile && finish && !task.changes?.length && !task.lastUndo) {
-      throw conflict('尚无可核验的改稿。讨论请用 task_reply 回传。')
+      throw conflict(t('尚无可核验的改稿。讨论请用 task_reply 回传。', 'There is no edit to verify. Use task_reply to send a discussion response.'))
     }
     const build = await compileProject(runtime, projectId)
     const { builtCleanly, errorCount, warningCount, errors, warnings, undefinedCitations, undefinedReferences } = build.summary

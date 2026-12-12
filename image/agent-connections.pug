@@ -28,6 +28,9 @@ block content
 		.vl-connect :focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
 		.vl-connect .vl-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 		.vl-connect .vl-row > * { min-width: 0; }
+		.vl-connect .vl-mobile { margin-left: auto; }
+		.vl-connect #vl-language { font-size: 12px; min-height: 28px; padding: 2px 8px; }
+		.vl-connect #vl-language:hover { background: white; border-color: var(--pine); }
 		.vl-connect .vl-body { background: white; border: 1px solid var(--line); border-radius: 10px; padding-inline: clamp(14px, 3vw, 26px); }
 		.vl-connect section { padding-block: 21px; }
 		.vl-connect section + section, .vl-connect details { border-top: 1px solid var(--line); }
@@ -37,6 +40,7 @@ block content
 		.vl-connect .vl-device { margin-top: 15px; overflow-wrap: anywhere; }
 		.vl-connect .vl-device + .vl-device { border-top: 1px solid var(--line); padding-top: 15px; }
 		.vl-connect .vl-device > .vl-line { flex: 1 1 200px; gap: 12px; }
+		.vl-connect .vl-device > .vl-line > div { min-width: 0; }
 		.vl-connect .vl-device svg { width: 22px; height: 22px; color: var(--muted); flex: none; }
 		.vl-connect .vl-device form { flex-wrap: wrap; }
 		.vl-connect .vl-default { color: var(--pine); background: #eaf3ed; padding: 2px 6px; margin-left: 8px; border-radius: 4px; font-size: 12px; }
@@ -59,29 +63,31 @@ block content
 		.vl-connect details strong { color: var(--ink); margin-right: 10px; }
 		@media (max-width: 490px) {
 			.vl-connect .vl-wrap { padding-inline: 12px; }
+			.vl-connect .vl-wrap > .vl-row { gap: 7px; }
 			.vl-connect .vl-download { width: 100%; }
 			.vl-connect .vl-command .vl-row { padding-inline: 4px; }
 			.vl-connect .vl-command :is(button, select) { padding-inline: 1px; }
 		}
-	main#main-content.content.vl-connect(aria-label='VibeLeaf 客户端连接')
+	main#main-content.content.vl-connect(lang=en ? 'en' : 'zh-CN' aria-label=t('VibeLeaf 客户端连接', 'VibeLeaf agent connections'))
 		.vl-wrap
 			.vl-row
 				a(href='/project')
 					+icon('M17 10H3m6-6-6 6 6 6')
-					| 返回项目
-				a(href='/mobile')
+					= t('返回项目', 'Projects')
+				a.vl-mobile(href='/mobile')
 					+icon('M5 2h10v16H5zM9 15h2')
-					| 手机协作
-			h1 客户端连接
+					= t('手机协作', 'Mobile')
+				button#vl-language(type='button' lang=en ? 'zh-CN' : 'en' title=t('Switch to English', '切换到简体中文') aria-label=t('Switch to English', '切换到简体中文'))= t('EN', '中文')
+			h1= t('客户端连接', 'Agent connections')
 			.vl-body
 				section
 					.vl-row
 						h2.vl-line
-							| 已绑定设备
+							= t('已绑定设备', 'Connected devices')
 							span.vl-count= connections.length
 						a.vl-refresh(href='/user/agent-connections')
 							+icon('M3 9a7 7 0 0 1 12.5-3L17 8m0-5v5h-5m5 3a7 7 0 0 1-12.5 3L3 12m0 5v-5h5')
-							| 刷新列表
+							= t('刷新列表', 'Refresh')
 					if connections.length
 						each connection in connections
 							.vl-row.vl-device
@@ -90,60 +96,69 @@ block content
 									div
 										strong= connection.label
 										if connection.id === defaultConnectionId
-											span.vl-default 默认
+											span.vl-default= t('默认', 'Default')
 										.vl-sub= providers[connection.provider]
 								form.vl-line(method='post' action='/user/agent-connections/update')
 									input(type='hidden' name='_csrf' value=csrfToken)
 									input(type='hidden' name='connection' value=connection.id)
 									if connection.id !== defaultConnectionId
-										button(type='submit' name='action' value='default') 设为默认
-									button.vl-remove(type='submit' name='action' value='disconnect') 解绑
+										button(type='submit' name='action' value='default')= t('设为默认', 'Set as default')
+									button.vl-remove(type='submit' name='action' value='disconnect')= t('解绑', 'Disconnect')
 					else
-						p.vl-sub.vl-device 暂无设备。完成连接后刷新列表。
+						p.vl-sub.vl-device= t('暂无设备。完成连接后刷新列表。', 'No devices yet. Refresh this list after connecting a client.')
 				section.vl-setup
 					.vl-row
-						h2 添加连接
-						span.vl-sub Node.js 22.13 或更高版本
+						h2= t('添加连接', 'Connect a client')
+						span.vl-sub= t('Node.js 22.13 或更高版本', 'Node.js 22.13 or later')
 					.vl-row
-						label.vl-sub(for='agent-provider') 客户端
+						label.vl-sub(for='agent-provider')
+							= t('客户端', 'Client')
 							select#agent-provider
 								each label, provider in providers
 									option(value=provider)= label
 						a.vl-download(href='/user/agent-connections/download' download='vibeleaf-connector.tar.gz')
 							+icon('M10 2v10m-4-4 4 4 4-4M3 12v5h14v-5')
-							| 下载连接程序
-					p.vl-sub 解压
-						code  vibeleaf-connector.tar.gz
-						| ，在
-						code  vibeleaf
-						|  文件夹中打开终端，运行以下命令。登录当前 VibeLeaf 账号后，请保留该文件夹。
+							= t('下载连接程序', 'Download connector')
+					p.vl-sub
+						= t('解压 ', 'Extract ')
+						code vibeleaf-connector.tar.gz
+						= t('，在 ', ' and open a terminal in the ')
+						code vibeleaf
+						= t(' 文件夹中运行以下命令。用 Chrome、Chromium、Brave 或 Edge 登录当前账号。请保留该文件夹。', ' folder. Run the command below and sign in to this account using Chrome, Chromium, Brave or Edge. Keep the folder in place.')
 					.vl-command
 						.vl-row
-							select#agent-shell(aria-label='终端环境')
+							select#agent-shell(aria-label=t('终端环境', 'Shell'))
 								option(value='posix') macOS / Linux
 								option(value='powershell') PowerShell
-							select#agent-manager(aria-label='包管理器')
+							select#agent-manager(aria-label=t('包管理器', 'Package manager'))
 								option(value='pnpm') pnpm
 								option(value='npm') npm
-							button#vr-copy(type='button' aria-live='polite') 复制命令
+							button#vr-copy(type='button' aria-live='polite')= t('复制命令', 'Copy command')
 						pre
-							code#agent-connect-command 启用 JavaScript 查看连接命令
+							code#agent-connect-command= t('启用 JavaScript 查看连接命令', 'Enable JavaScript to see the connection command.')
 					p#agent-provider-help.vl-sub(aria-live='polite')
 				details
-					summary 如何使用已连接的客户端
+					summary= t('如何使用已连接的客户端', 'Using a connected client')
 					p.vl-sub
-						strong 当前会话
-						| 把项目链接发给 Codex，请它调用
-						code  paper_open
-						| 。在阅读器中划词，发到当前会话。
+						strong= t('当前会话', 'Current chat')
+						= t('把项目链接发给 Codex，请它调用 ', 'Send the project link to Codex and ask it to call ')
+						code paper_open
+						= t('。在阅读器中划词，发到当前会话。', '. Select text in the reader and send it to the current chat.')
 					p.vl-sub
-						strong 编辑器待办
-						| 在 PDF 中划词，选择连接并点击「加入待办」。在对应客户端读取论文待办。
+						strong= t('编辑器待办', 'Editor tasks')
+						= t('在 PDF 中划词，选择连接并点击「加入待办」。在对应客户端读取论文待办。', 'Select text in the PDF, choose a connection and click “Add task”. Ask that client to open your paper tasks.')
 					p.vl-sub
-						strong 手机协作
-						| 在电脑阅读器开启「手机协作」，保持电脑唤醒。手机登录同一账号，配对后可向原会话发送指令，或选择仅收集待办。
+						strong= t('手机协作', 'Mobile')
+						= t('在电脑阅读器开启「手机协作」，保持电脑唤醒。手机登录同一账号，配对后可向原会话发送指令，或选择仅收集待办。', 'Enable mobile access in the desktop reader and keep your computer awake. Sign in on your phone with the same account. Collect tasks for later or pair your phone to send them to the original chat.')
 	script(nonce=scriptNonce).
 		{
+			const en = document.querySelector('.vl-connect').lang === 'en'
+			const t = (zh, english) => en ? english : zh
+			const language = document.getElementById('vl-language')
+			language.addEventListener('click', () => {
+				document.cookie = 'vibeleaf-lang=' + language.lang + '; Path=/; SameSite=Lax; Max-Age=31536000'
+				location.reload()
+			})
 			const picker = document.getElementById('agent-provider')
 			const manager = document.getElementById('agent-manager')
 			const shell = document.getElementById('agent-shell')
@@ -151,11 +166,11 @@ block content
 			const help = document.getElementById('agent-provider-help')
 			const copy = document.getElementById('vr-copy')
 			const descriptions = {
-				codex: '安装 Codex CLI 后可自动添加 MCP。新开会话加载连接。',
-				'claude-code': '安装 Claude Code CLI 后可自动添加 MCP。新开会话加载连接。',
-				antigravity: '请在 Antigravity 中刷新 MCP。可用 --config 指定配置文件路径。',
-				opencode: '连接程序会调用 OpenCode 2 添加 MCP。新开会话加载连接。',
-				other: '在客户端添加本地 stdio MCP，导入终端提示的配置文件。',
+				codex: t('安装 Codex CLI 后可自动添加 MCP。新开会话加载连接。', 'Install the Codex CLI for automatic MCP setup. Start a new chat to load the connection.'),
+				'claude-code': t('安装 Claude Code CLI 后可自动添加 MCP。新开会话加载连接。', 'Install the Claude Code CLI for automatic MCP setup. Start a new chat to load the connection.'),
+				antigravity: t('请在 Antigravity 中刷新 MCP。可用 --config 指定配置文件路径。', 'Refresh MCP in Antigravity. Use --config to specify a different configuration file.'),
+				opencode: t('连接程序会调用 OpenCode 2 添加 MCP。新开会话加载连接。', 'The connector uses OpenCode 2 to register MCP. Start a new session to load the connection.'),
+				other: t('在客户端添加本地 stdio MCP，导入终端提示的配置文件。', 'Add a local stdio MCP server in your client and import the configuration file shown in the terminal.'),
 			}
 			function refresh() {
 				const install = manager.value === 'npm' ? 'npm install --omit=dev --ignore-scripts' : 'pnpm install --prod --frozen-lockfile'
@@ -165,7 +180,7 @@ block content
 					? install + '\nif ($LASTEXITCODE -eq 0) {\n  $env:OVERLEAF_BASE_URL = ' + url + '\n  ' + connect + '\n}'
 					: install + ' &&\nOVERLEAF_BASE_URL=' + url + ' ' + connect
 				help.textContent = descriptions[picker.value]
-				copy.textContent = '复制命令'
+				copy.textContent = t('复制命令', 'Copy command')
 			}
 			for (const input of [picker, manager, shell]) input.addEventListener('change', refresh)
 			refresh()
@@ -173,11 +188,11 @@ block content
 				const text = command.textContent
 				try {
 					await navigator.clipboard.writeText(text)
-					if (text === command.textContent) copy.textContent = '已复制'
+					if (text === command.textContent) copy.textContent = t('已复制', 'Copied')
 				} catch {
 					if (text !== command.textContent) return
 					window.getSelection().selectAllChildren(command)
-					copy.textContent = '已选中，请手动复制'
+					copy.textContent = t('已选中，请手动复制', 'Selected. Copy manually.')
 				}
 			})
 		}

@@ -5,6 +5,12 @@ import { getJSON, postJSON } from '@/infrastructure/fetch-json'
 import { useDetachCompileContext } from '../../../shared/context/detach-compile-context'
 import type PDFJSWrapper from '../util/pdf-js-wrapper'
 
+const language = typeof document === 'undefined' ? 'en'
+  : document.cookie.match(/(?:^|;\s*)vibeleaf-lang=(en|zh-CN)(?:;|$)/)?.[1]
+    ?? (navigator.language.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en')
+const t = (zh: string, en: string) => language === 'en' ? en : zh
+const pageLabel = (page: number) => t(`第 ${page} 页`, `Page ${page}`)
+
 type Point = { page: number; h: number; v: number }
 type SourceLocation = { file: string; line: number }
 type AgentRouting = {
@@ -16,7 +22,7 @@ const agentNames = {
   'claude-code': 'Claude Code',
   antigravity: 'Antigravity',
   opencode: 'OpenCode',
-  other: '其他 MCP 客户端',
+  other: t('其他 MCP 客户端', 'Other MCP client'),
 }
 type Selection = {
   id: string
@@ -149,7 +155,11 @@ const field: CSSProperties = {
 }
 const note: CSSProperties = { color: muted, fontSize: 12 }
 const statusColor = { pending: pine, cancelled: muted, done: pine }
-const statusLabel = { pending: '待处理', cancelled: '已取消', done: '已完成' }
+const statusLabel = {
+  pending: t('待处理', 'Pending'),
+  cancelled: t('已取消', 'Cancelled'),
+  done: t('已完成', 'Completed'),
+}
 const icons = {
   paper: 'M3.5 2h9l4 4v12h-13zM12.5 2v4h4m-10 4h7m-7 4h4',
   calendar: 'M2 5h16v12H2zM6 3v4m8-4v4M2 9h16M6 13h3',
@@ -191,7 +201,7 @@ function WatchTask({ url, intent, update }: {
       } catch {
         if (!abort.signal.aborted) {
           lastUpdate = undefined
-          latest.current.update({ error: '状态读取失败，稍后自动重试。' })
+          latest.current.update({ error: t('状态读取失败，稍后自动重试。', 'Couldn’t load task status. Retrying shortly.') })
           timer = setTimeout(poll, 7500)
         }
         return
@@ -211,7 +221,7 @@ function WatchTask({ url, intent, update }: {
         try {
           await latest.current.startCompile()
         } catch {
-          latest.current.update({ error: 'PDF 刷新失败，请手动重新编译。' })
+          latest.current.update({ error: t('PDF 刷新失败，请手动重新编译。', 'Couldn’t refresh the PDF. Recompile it manually.') })
         }
       }
     }
@@ -230,14 +240,15 @@ function Feedback({ entry }: { entry: Entry }) {
     <>
       {reply && (
         <div style={{ borderTop: `1px solid ${line}`, paddingTop: 9 }}>
-          <strong style={{ ...row, ...note, marginBottom: 4 }}><Icon name="discuss" />回复</strong>
+          <strong style={{ ...row, ...note, marginBottom: 4 }}><Icon name="discuss" />{t('回复', 'Reply')}</strong>
           <div style={{ whiteSpace: 'pre-wrap' }}>{reply}</div>
         </div>
       )}
       {compile && (
         <div style={{ ...note, color: compile.builtCleanly ? pine : '#974119' }}>
-          <strong>{compile.builtCleanly ? '编译通过' : '编译异常'}</strong>
-          {' · '}{compile.errorCount} 个错误 · {compile.warningCount} 条警告
+          <strong>{compile.builtCleanly ? t('编译通过', 'Compiled') : t('编译异常', 'Compile failed')}</strong>
+          {' · '}{t(`${compile.errorCount} 个错误`, `${compile.errorCount} ${compile.errorCount === 1 ? 'error' : 'errors'}`)}
+          {' · '}{t(`${compile.warningCount} 条警告`, `${compile.warningCount} ${compile.warningCount === 1 ? 'warning' : 'warnings'}`)}
           {compile.errors?.map((error, i) => (
             <div key={i}>{[error.file, error.line, error.message].filter(Boolean).join(' · ')}</div>
           ))}
@@ -245,7 +256,7 @@ function Feedback({ entry }: { entry: Entry }) {
       )}
       {changes?.map((change, i) => (
         <details key={i}>
-          <summary style={{ cursor: 'pointer', color: pine }}>查看改动 · {change.filePath}</summary>
+          <summary style={{ cursor: 'pointer', color: pine }}>{t('查看改动', 'View changes')} · {change.filePath}</summary>
           <div style={{ marginTop: 5, whiteSpace: 'pre-wrap', font: '12px/1.6 ui-monospace, monospace' }}>
             <div style={{ padding: 6, background: '#fdf0e9', color: '#85341c' }}>− {change.oldText}</div>
             <div style={{ padding: 6, background: '#eaf4ed', color: pine }}>+ {change.newText}</div>
@@ -338,7 +349,7 @@ export default function PdfAgentTask({
       await postJSON(`${base}/${id}/cancel`, { body: {} })
       update(id, { status: 'cancelled', error: undefined })
     } catch {
-      update(id, { error: '取消失败，请核对待办状态后重试。' })
+      update(id, { error: t('取消失败，请核对待办状态后重试。', 'Couldn’t cancel. Check the task status and try again.') })
     } finally {
       setCancelling('')
     }
@@ -357,7 +368,10 @@ export default function PdfAgentTask({
   }
 
   const destination = routing?.connections.find(item => item.id === connectionId)
-  const request = instruction.trim() || (intent === 'discuss' ? '请解释选中段落，讨论其论证和表述，不修改原文。' : '')
+  const request = instruction.trim() || (intent === 'discuss' ? t(
+    '请解释选中段落，讨论其论证和表述，不修改原文。',
+    'Explain this passage and discuss its argument and wording. Leave the manuscript unchanged.'
+  ) : '')
   const tooLong = (selection?.text.length ?? 0) > 4000
   const disabled = saving || tooLong || !request || !routing || routingError
 
@@ -390,7 +404,7 @@ export default function PdfAgentTask({
       const queued: Entry = {
         id: selection.id, intent, status: 'pending', quote: selection.text,
         page: selection.points[0].page, instruction: request,
-        destination: destination?.label ?? '待绑定',
+        destination: destination?.label ?? t('待绑定', 'Unassigned'),
       }
       setEntries(items => [queued, ...items])
       close()
@@ -406,8 +420,8 @@ export default function PdfAgentTask({
   const open = !!selection || !!entry
   const research = (
     <a style={{ ...control, textDecoration: 'none' }} href={`/project/${projectId}/research`}
-      target="_blank" rel="noreferrer" title="打开投稿与协作">
-      <Icon name="calendar" />投稿与协作
+      target="_blank" rel="noreferrer" title={t('打开投稿与协作', 'Open submissions and collaboration')}>
+      <Icon name="calendar" />{t('投稿与协作', 'Workspace')}
     </a>
   )
 
@@ -417,7 +431,7 @@ export default function PdfAgentTask({
         <WatchTask key={item.id} url={`${base}/${item.id}`} intent={item.intent}
           update={patch => update(item.id, patch)} />
       ))}
-      <form aria-label="VibeLeaf 论文协作" onSubmit={send} onKeyDown={handleEscape}
+      <form lang={language} aria-label={t('VibeLeaf 论文协作', 'VibeLeaf paper collaboration')} onSubmit={send} onKeyDown={handleEscape}
         style={{
           position: 'absolute', right: 10, ...(open && top ? { top: 52 } : { bottom: 12 }),
           width: open ? 'min(340px, calc(100% - 20px))' : 'fit-content',
@@ -431,19 +445,19 @@ export default function PdfAgentTask({
         <div style={{ ...row, justifyContent: 'space-between', gap: 3 }}>
           {open && (
             <strong style={{ ...row, marginRight: 'auto', gap: 5 }}>
-              <Icon name="paper" />第 {page} 页
-              <span style={note}>{entry ? '待办' : '选区'}</span>
+              <Icon name="paper" />{page && pageLabel(page)}
+              <span style={note}>{entry ? t('待办', 'Task') : t('选区', 'Selection')}</span>
             </strong>
           )}
           {!open && entries.length > 0 && (
             <button type="button" className="btn btn-sm" style={control} onClick={() => setActive(entries[0].id)}>
-              <Icon name="discuss" />{pending.length ? `${pending.length} 条待办` : '查看反馈'}
+              <Icon name="discuss" />{pending.length ? t(`${pending.length} 条待办`, `${pending.length} pending`) : t('查看反馈', 'Feedback')}
             </button>
           )}
           {research}
           {open && (
             <button type="button" className="btn btn-sm" style={{ ...control, color: muted, padding: 4 }}
-              aria-label="关闭" disabled={saving} onClick={close}><Icon name="close" /></button>
+              aria-label={t('关闭', 'Close')} disabled={saving} onClick={close}><Icon name="close" /></button>
           )}
         </div>
         {open && (
@@ -455,27 +469,27 @@ export default function PdfAgentTask({
         {entry && (
           <>
             {entries.length > 1 && (
-              <select className="form-select form-select-sm" aria-label="切换待办" value={active} style={field}
+              <select className="form-select form-select-sm" aria-label={t('切换待办', 'Switch tasks')} value={active} style={field}
                 onChange={event => setActive(event.target.value)}>
                 {entries.map(item => (
-                  <option key={item.id} value={item.id}>{statusLabel[item.status]} · 第 {item.page} 页 · {item.quote.slice(0, 25)}</option>
+                  <option key={item.id} value={item.id}>{statusLabel[item.status]} · {pageLabel(item.page)} · {item.quote.slice(0, 25)}</option>
                 ))}
               </select>
             )}
             <div role="status" style={{ ...note, ...row }}>
               <strong style={{ color: statusColor[entry.status] }}>
-                {entry.status === 'pending' && entry.reply ? '已回复' : statusLabel[entry.status]}
+                {entry.status === 'pending' && entry.reply ? t('已回复', 'Replied') : statusLabel[entry.status]}
               </strong>
-              <span>{entry.destination} · {entry.intent === 'edit' ? '改稿' : '讨论'}</span>
+              <span>{entry.destination} · {entry.intent === 'edit' ? t('改稿', 'Edit') : t('讨论', 'Discuss')}</span>
             </div>
             <div style={{ whiteSpace: 'pre-wrap' }}>{entry.instruction}</div>
             <Feedback key={entry.id} entry={entry} />
             {entry.status === 'pending' && !entry.changes?.length && (
               <div style={{ ...row, justifyContent: 'flex-end' }}>
-                {!entry.reply && <span style={{ ...note, flex: '1 1 140px' }}>请在客户端读取论文待办。</span>}
+                {!entry.reply && <span style={{ ...note, flex: '1 1 140px' }}>{t('请在客户端读取论文待办。', 'Ask your agent to open this task.')}</span>}
                 <button type="button" className="btn btn-sm" style={{ ...control, color: muted, borderColor: line }}
                   disabled={!!cancelling} onClick={() => cancel(entry.id)}>
-                  {cancelling === entry.id ? '正在取消…' : '取消待办'}
+                  {cancelling === entry.id ? t('正在取消…', 'Cancelling…') : t('取消待办', 'Cancel task')}
                 </button>
               </div>
             )}
@@ -483,8 +497,8 @@ export default function PdfAgentTask({
         )}
         {selection && (
           <>
-            <div style={{ display: 'flex', padding: 3, background: '#f0f2ed', borderRadius: 7 }}
-              role="group" aria-label="协作方式">
+            <div style={{ display: 'flex', flexWrap: 'wrap', padding: 3, background: '#f0f2ed', borderRadius: 7 }}
+              role="group" aria-label={t('协作方式', 'Task type')}>
               {(['discuss', 'edit'] as const).map(mode => (
                 <button type="button" className="btn btn-sm" key={mode} disabled={saving}
                   style={{
@@ -492,13 +506,13 @@ export default function PdfAgentTask({
                     ...(intent === mode ? { background: 'white', boxShadow: '0 1px 3px #1d282321' } : {}),
                   }}
                   aria-pressed={intent === mode} onClick={() => setIntent(mode)}>
-                  <Icon name={mode} />{mode === 'discuss' ? '先讨论' : '直接修改'}
+                  <Icon name={mode} />{mode === 'discuss' ? t('先讨论', 'Discuss first') : t('直接修改', 'Edit directly')}
                 </button>
               ))}
             </div>
-            <textarea aria-label="留言" className="form-control form-control-sm" rows={2} maxLength={1200}
+            <textarea aria-label={t('留言', 'Instructions')} className="form-control form-control-sm" rows={2} maxLength={1200}
               style={{ ...field, resize: 'vertical', minHeight: 65, lineHeight: 1.5 }}
-              placeholder={intent === 'discuss' ? '想讨论什么？可留空' : '写下修改要求'}
+              placeholder={intent === 'discuss' ? t('想讨论什么？可留空', 'What would you like to discuss? (optional)') : t('写下修改要求', 'Describe the changes you want')}
               onKeyDown={event => {
                 if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
                   event.preventDefault()
@@ -506,26 +520,26 @@ export default function PdfAgentTask({
                 }
               }}
               value={instruction} onChange={event => setInstruction(event.target.value)} disabled={saving} />
-            {routingError && <button type="button" className="btn btn-sm" style={control} onClick={() => setSelection({ ...selection })}>重新读取连接</button>}
-            {tooLong && <div role="alert">请选择不超过 4000 字符的文字。</div>}
-            {state === 'failed' && <div className="text-danger" role="alert">提交失败，请检查连接和项目编辑权限。</div>}
-            {routing && !destination && <div style={note}>绑定客户端后可领取待办。</div>}
+            {routingError && <button type="button" className="btn btn-sm" style={control} onClick={() => setSelection({ ...selection })}>{t('重新读取连接', 'Reload connections')}</button>}
+            {tooLong && <div role="alert">{t('请选择不超过 4000 字符的文字。', 'Select up to 4,000 characters.')}</div>}
+            {state === 'failed' && <div className="text-danger" role="alert">{t('提交失败，请检查连接和项目编辑权限。', 'Couldn’t add the task. Check your connection and project edit permissions.')}</div>}
+            {routing && !destination && <div style={note}>{t('绑定客户端后可领取待办。', 'Connect a client to pick up this task.')}</div>}
             <div style={{ ...row, gap: 5 }}>
-              <select aria-label="连接" className="form-select form-select-sm" style={{ ...field, flex: '1 1 126px' }}
+              <select aria-label={t('连接', 'Agent connection')} className="form-select form-select-sm" style={{ ...field, flex: '1 1 126px' }}
                 title={destination?.label}
                 value={connectionId} onChange={event => setConnectionId(event.target.value)}
                 disabled={saving || !routing?.connections.length}>
                 {routing?.connections.length ? routing.connections.map(item => (
                   <option key={item.id} value={item.id}>{item.label} · {agentNames[item.provider]}</option>
-                )) : <option value="">{routingError ? '连接读取失败' : routing ? '尚未绑定客户端' : '读取连接…'}</option>}
+                )) : <option value="">{routingError ? t('连接读取失败', 'Couldn’t load connections') : routing ? t('尚未绑定客户端', 'No clients connected') : t('读取连接…', 'Loading connections…')}</option>}
               </select>
               <a style={{ ...control, height: 32 }} href="/user/agent-connections" target="_blank" rel="noreferrer"
-                aria-label="管理连接" title="管理连接">
-                <Icon name="connection" />{routing && !destination ? '绑定' : ''}
+                aria-label={t('管理连接', 'Manage connections')} title={t('管理连接', 'Manage connections')}>
+                <Icon name="connection" />{routing && !destination ? t('绑定', 'Connect') : ''}
               </a>
               <button className="btn btn-sm" style={{ ...control, padding: '6px 10px', marginLeft: 'auto', background: pine, color: 'white' }}
-                type="submit" title="加入待办（⌘ / Ctrl + Enter）" disabled={disabled}>
-                {saving ? '提交中…' : '加入待办'}<Icon name="arrow" />
+                type="submit" title={t('加入待办（⌘ / Ctrl + Enter）', 'Add task (⌘ / Ctrl + Enter)')} disabled={disabled}>
+                {saving ? t('提交中…', 'Adding…') : t('加入待办', 'Add task')}<Icon name="arrow" />
               </button>
             </div>
           </>

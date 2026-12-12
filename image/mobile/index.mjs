@@ -1,3 +1,4 @@
+import { currentLanguage, t } from '../language.mjs'
 import { createHash, randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import AuthenticationController from '../../../app/src/Features/Authentication/AuthenticationController.mjs'
@@ -76,13 +77,13 @@ async function landing(req, res) {
     if (!titles.get(projectId)) continue
     links.push('<li><a class="device" href="/project/' + projectId + '/mobile?room=' + room + '">' +
       '<span><strong dir="auto">' + escape(titles.get(projectId)) + '</strong><small>' + escape(entry.label) +
-      '</small></span><b>进入 <span aria-hidden="true">→</span></b></a></li>')
+      '</small></span><b>' + t('进入', 'Open') + ' <span aria-hidden="true">→</span></b></a></li>')
   }
   const nonce = randomBytes(16).toString('base64')
-  res.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; img-src 'self'; style-src 'nonce-" + nonce + "'")
+  res.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; img-src 'self'; style-src 'nonce-" + nonce + "'; script-src 'nonce-" + nonce + "' 'strict-dynamic'")
   res.set('Cache-Control', 'no-store').type('html').send(`<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="referrer" content="no-referrer"><title>手机协作 · VibeLeaf</title>
+<html lang="${currentLanguage()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><title>${t('手机协作', 'Mobile reader')} · VibeLeaf</title>
 <link rel="icon" href="/vibeleaf.svg" type="image/svg+xml"><meta name="theme-color" content="#fafaf7">
 <style nonce="${nonce}">
 :root{color-scheme:light;--green:#164e3a;--line:#e3e6df;--muted:#5d695f}
@@ -111,14 +112,23 @@ b{font-weight:540}
 h2{font-size:14px;font-weight:500;color:var(--muted);margin:22px 0 0;padding-bottom:10px;border-bottom:1px solid var(--line)}
 section{margin-top:22px;padding:22px 0;border-top:1px solid var(--line)}
 section p{color:var(--muted);margin:8px 0 0;font-size:15px;line-height:1.8}
-</style></head><body>
-<header><nav aria-label="项目导航"><span class="brand"><img src="/vibeleaf.svg" width="25" height="25" alt="">VibeLeaf</span>
-<a href="/project">我的项目 <span aria-hidden="true">→</span></a></nav></header>
+nav button{margin-inline-start:auto;background:none;border:none;cursor:pointer;font:inherit;color:var(--green);min-height:44px}
+@media(max-width:390px){nav{gap:8px}.heading{flex-wrap:wrap}}
+</style>
+<script type="module" nonce="${nonce}">import { bindLanguage } from '/vibeleaf-locale.mjs'
+bindLanguage()</script>
+</head><body>
+<header><nav aria-label="${t('项目导航', 'Project navigation')}"><span class="brand"><img src="/vibeleaf.svg" width="25" height="25" alt="">VibeLeaf</span>
+<button type="button" data-vl-language>${t('EN', '中文')}</button>
+<a href="/project">${t('我的项目', 'Projects')} <span aria-hidden="true">→</span></a></nav></header>
 <main>
-<div class="heading"><h1>手机协作</h1><a href="/mobile">
-<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 8a6.7 6.7 0 1 0 0 4m0-8v4h-4"/></svg>刷新设备</a></div>
-${links.length ? '<h2>在线会话 · ' + links.length + '</h2><ul>' + links.join('') + '</ul>' :
-  '<section><strong>暂无在线会话</strong><p>在电脑上用 Codex 打开论文，在阅读器中开启「手机协作」。确认两端登录同一账号，再点「刷新设备」。</p></section>'}
+<div class="heading"><h1>${t('手机协作', 'Mobile reader')}</h1><a href="/mobile">
+<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 8a6.7 6.7 0 1 0 0 4m0-8v4h-4"/></svg>${t('刷新设备', 'Refresh')}</a></div>
+${links.length ? '<h2>' + t('在线会话', 'Online sessions') + ' · ' + links.length + '</h2><ul>' + links.join('') + '</ul>' :
+  '<section><strong>' + t('暂无在线会话', 'No sessions online') + '</strong><p>' +
+  t('在电脑上用 Codex 打开论文，在阅读器中开启「手机协作」。确认两端登录同一账号，再点「刷新设备」。',
+    'Open a paper in Codex on your computer and enable mobile access in the reader. Sign in to the same account on both devices, then refresh this page.') +
+  '</p></section>'}
 </main></body></html>`)
 }
 
@@ -150,13 +160,13 @@ export default function applyMobile(webRouter) {
 
   webRouter.get(path + '/state', ...access, authorized(async (req, res, owner, labels) => {
     const selected = id.optional().safeParse(req.query.room)
-    if (!selected.success) return res.status(400).json({ error: '会话编号有误。' })
+    if (!selected.success) return res.status(400).json({ error: t('会话编号有误。', 'Invalid session ID.') })
     const [title, records] = await Promise.all([
       titleFor(owner.projectId),
       db.agentMobileDevices.find({ ...owner, connection: { $in: [...labels.keys()] } })
         .sort({ heartbeatAt: -1 }).toArray(),
     ])
-    if (!title) return res.status(404).json({ error: '找不到论文。' })
+    if (!title) return res.status(404).json({ error: t('找不到论文。', 'Paper not found.') })
     const now = Date.now()
     const devices = records.map(record => publicDevice(record, labels, now, phoneSession(record, req.sessionID)))
     const room = selected.data ?? devices.find(item => item.online)?.room ?? devices[0]?.room
@@ -168,15 +178,15 @@ export default function applyMobile(webRouter) {
 
   webRouter.post(path + '/state', ...access, authorized(async (req, res, owner, labels) => {
     const parsed = command.safeParse(req.body)
-    if (!parsed.success) return res.status(400).json({ error: '请检查指令、选区和会话编号。' })
+    if (!parsed.success) return res.status(400).json({ error: t('请检查指令、选区和会话编号。', 'Check the instruction, selection and session ID.') })
     const value = parsed.data
     const device = await db.agentMobileDevices.findOne({ ...owner, _id: deviceKey(owner, value.room) })
-    if (!device || !labels.has(device.connection)) throw new Conflict('未找到配对的电脑，请重新连接。')
+    if (!device || !labels.has(device.connection)) throw new Conflict(t('未找到配对的电脑，请重新连接。', 'Paired computer not found. Connect again.'))
     const session = phoneSession(device, req.sessionID)
     if (value.action === 'pair') {
       await pair(db.agentMobileDevices, device, session, value.code, Date.now())
     } else {
-      if (device.automatic && !paired(device, session)) throw new Conflict('请先输入电脑阅读器上的配对码。')
+      if (device.automatic && !paired(device, session)) throw new Conflict(t('请先输入电脑阅读器上的配对码。', 'Enter the pairing code shown on your computer first.'))
       await submit(db.agentTasks, owner, device, new ObjectId(value.id), value, progressUpdate, Date.now())
     }
     res.json({ ok: true })
@@ -184,9 +194,9 @@ export default function applyMobile(webRouter) {
 
   webRouter.post(path + '/relay', ...access, authorized(async (req, res, owner, labels) => {
     const parsed = relay.safeParse(req.body)
-    if (!parsed.success) return res.status(400).json({ error: '设备信息有误。' })
+    if (!parsed.success) return res.status(400).json({ error: t('设备信息有误。', 'Invalid device details.') })
     const value = parsed.data
-    if (!labels.has(value.connection)) throw new Conflict('请重新连接本账号的 Codex。')
+    if (!labels.has(value.connection)) throw new Conflict(t('请重新连接本账号的 Codex。', 'Reconnect Codex for this account.'))
     const now = Date.now()
     value.desktopSession = desktopSession(req.sessionID)
     const device = await updateDevice(db.agentMobileDevices, owner, value, now)

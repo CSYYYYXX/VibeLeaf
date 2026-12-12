@@ -1,3 +1,4 @@
+import { inLanguage, t } from '../language.mjs'
 import { createHmac, randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { jobsFor, reminderText } from './model.mjs'
@@ -33,7 +34,7 @@ export async function sendReminder({ config, job, entry, context }) {
     })
     await transport.sendMail({
       from: config.email.from, to: { address: recipient, name: '' },
-      subject: '论文待办提醒 · ' + entry.title,
+      subject: t('论文待办提醒 · ', 'Paper reminder · ') + entry.title,
       messageId: '<' + job.id + '@overleaf.local>',
       text,
     })
@@ -78,15 +79,16 @@ export async function dispatch({ db, projectId, job, config, getContext, send = 
   const filter = { _id: job.id, claim }
   try {
     const current = await db.researchWorkspace.findOne({ _id: projectId })
-    const context = await getContext(projectId)
     const entry = current?.entries.find(item => item.id === job.entryId)
+    const locale = entry?.language ?? 'zh-CN'
+    const context = await inLanguage(locale, () => getContext(projectId))
     if (!context || !entry || !jobsFor(current).some(active => active.id === job.id) ||
         entry.approvedBy !== context.ownerId ||
         (entry.assignee && !context.members.some(member => member.id === entry.assignee))) {
       await ledger.deleteOne(filter)
       return
     }
-    await send({ config, job, entry, context })
+    await inLanguage(locale, () => send({ config, job, entry, context }))
   } catch {
     const nextAttempt = now + 60000 * (2 ** (record.attempts - 1))
     const exhausted = record.attempts >= 4 || nextAttempt >= job.until

@@ -1,3 +1,4 @@
+import { currentLanguage, inLanguage, requestLanguage, t } from './language.mjs'
 import AuthenticationController from '../../app/src/Features/Authentication/AuthenticationController.mjs'
 import SessionManager from '../../app/src/Features/Authentication/SessionManager.mjs'
 import { db, ObjectId } from '../../app/src/infrastructure/mongodb.mjs'
@@ -20,7 +21,7 @@ const newConnection = z.object({
 
 export function route(handler) {
   return (req, res, next) => {
-    handler(req, res).catch(next)
+    inLanguage(requestLanguage(req), () => handler(req, res)).catch(next)
   }
 }
 
@@ -44,7 +45,9 @@ export function applyAgentConnections(webRouter) {
     const state = await connectionsFor(sessionUserId(req))
     res.set('Cache-Control', 'no-store').render('user/agent-connections', {
       title: 'VibeLeaf',
-      providers,
+      en: currentLanguage() === 'en',
+      t,
+      providers: { ...providers, other: t(providers.other, 'Other MCP client') },
       ...state,
     })
   }))

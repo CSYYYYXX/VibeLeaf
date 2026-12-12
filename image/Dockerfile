@@ -15,7 +15,8 @@ LABEL org.opencontainers.image.title="VibeLeaf" org.opencontainers.image.license
 WORKDIR /overleaf
 COPY image/prepare.mjs /tmp/overleaf-agent/prepare.mjs
 COPY image/agent-tasks.mjs /overleaf/services/web/modules/agent-tasks/index.mjs
-COPY image/task-policy.mjs /overleaf/services/web/modules/agent-tasks/
+COPY image/task-policy.mjs image/locale.mjs image/language.mjs /overleaf/services/web/modules/agent-tasks/
+COPY image/locale.mjs /overleaf/services/web/public/vibeleaf-locale.mjs
 COPY image/agent-connections.mjs /overleaf/services/web/modules/agent-tasks/agent-connections.mjs
 COPY image/agent-connections.pug /overleaf/services/web/app/views/user/agent-connections.pug
 COPY image/research/ /overleaf/services/web/modules/agent-tasks/research/

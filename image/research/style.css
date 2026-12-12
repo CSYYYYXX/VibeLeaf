@@ -15,6 +15,7 @@
 [hidden], p:empty, nav:empty { display: none !important; }
 body, h1, h2, h3, p { margin: 0; }
 h1 { font: 650 clamp(25px, 3.2vw, 32px)/1.35 "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", serif; }
+:lang(en) h1 { font-family: Georgia, serif; letter-spacing: -.025em; }
 h2, h3 { font-size: 16px; line-height: 1.5; font-weight: 630; }
 button, input, textarea, select { font: inherit; color: inherit; }
 button, a, summary, .choice, input[type="checkbox"] { cursor: pointer; touch-action: manipulation; }
@@ -43,6 +44,7 @@ header { border-bottom: 1px solid var(--line); background: var(--paper); padding
 #paper:not(:empty) { border-left: 1px solid var(--line); padding-left: 18px; }
 .bar .actions { gap: 0; margin-right: -10px; }
 .bar button { color: var(--muted); }
+.bar [data-vl-language] { min-width: 40px; color: var(--green); font-size: 13px; font-weight: 600; }
 #reload { width: 40px; }
 #reload svg { width: 19px; height: 19px; }
 main { padding-top: clamp(22px, 4vw, 44px); padding-bottom: max(56px, env(safe-area-inset-bottom)); }
@@ -141,6 +143,8 @@ footer { justify-content: end; bottom: 0; padding: 14px 0 20px; }
   .brand { margin-right: 12px; }
   .brand span { display: none; }
   .bar .actions { margin-left: auto; }
+  .bar button { padding-inline: 7px; }
+  :lang(en) .bar .actions { margin-right: -5px; }
   #paper:not(:empty) { order: 1; flex-basis: 100%; padding: 0; border: 0; font-size: 13px; }
   nav { margin-top: 14px; gap: 2px 15px; }
   nav button { font-size: 14px; }
@@ -155,6 +159,13 @@ footer { justify-content: end; bottom: 0; padding: 14px 0 20px; }
   form { padding-inline: 16px; }
   .dialog-heading { padding-block: 10px; }
   footer { padding-block: 10px 14px; }
+}
+@media (max-width: 400px) {
+  :lang(en) #settings, :lang(en) #back, :lang(en) .title .actions button { font-size: 13px; }
+  :lang(en) .title .actions button { padding-inline: 6px; }
+  :lang(en) nav { gap: 0 12px; }
+  :lang(en) nav button { font-size: 13px; gap: 4px; }
+  :lang(en) article .actions button { padding-inline: 7px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   button, a { transition: background-color .12s ease, color .12s ease; }

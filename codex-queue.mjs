@@ -1,3 +1,4 @@
+import { t } from './image/language.mjs'
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { randomUUID } from 'node:crypto'
@@ -20,14 +21,14 @@ export async function withCodex(fn) {
     requests.clear()
   }
   child.on('error', fail)
-  child.once('exit', () => fail(new Error('Codex App Server 已停止')))
+  child.once('exit', () => fail(new Error(t('Codex App Server 已停止', 'Codex App Server stopped.'))))
   child.stdin.on('error', fail)
   createInterface({ input: child.stdout }).on('line', line => {
     let message
     try {
       message = JSON.parse(line)
     } catch {
-      fail(new Error('Codex 返回了无法识别的消息'))
+      fail(new Error(t('Codex 返回了无法识别的消息', 'Unexpected response from Codex.')))
       return
     }
     const request = requests.get(message.id)
@@ -41,7 +42,7 @@ export async function withCodex(fn) {
     const reply = new Promise((resolve, reject) => {
       requests.set(id, { resolve, reject })
     })
-    const timeout = setTimeout(() => fail(new Error('Codex 没有及时响应')), 12000)
+    const timeout = setTimeout(() => fail(new Error(t('Codex 没有及时响应', 'Codex did not respond in time.'))), 12000)
     try {
       child.stdin.write(JSON.stringify({ id, method, params }) + '\n')
       return await reply
@@ -51,7 +52,7 @@ export async function withCodex(fn) {
   }
   try {
     await rpc('initialize', {
-      clientInfo: { name: 'vibeleaf', version: '0.5.0' },
+      clientInfo: { name: 'vibeleaf', version: '0.6.0' },
       capabilities: { experimentalApi: true },
     })
     child.stdin.write('{"method":"initialized"}\n')
@@ -64,13 +65,13 @@ export async function withCodex(fn) {
 
 export async function verifyThread(threadId) {
   if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(threadId)) {
-    throw new Error('请从要接收选区的本机 Codex 会话打开论文')
+    throw new Error(t('请从要接收选区的本机 Codex 会话打开论文', 'Open the paper from the local Codex chat that should receive selections.'))
   }
   return withCodex(async rpc => {
     const { thread } = await rpc('thread/read', { threadId, includeTurns: false })
-    if (thread.id !== threadId || thread.ephemeral) throw new Error('该会话不能接收论文选区')
+    if (thread.id !== threadId || thread.ephemeral) throw new Error(t('该会话不能接收论文选区', 'This chat cannot receive paper selections.'))
     await rpc('thread/queue/list', { threadId, limit: 1 })
-    return thread.name || '当前 Codex 会话'
+    return thread.name || ''
   })
 }
 
@@ -82,7 +83,7 @@ export async function enqueue(threadId, text, clientUserMessageId = randomUUID()
     clientUserMessageId,
   })
   if (queuedSubmission?.clientUserMessageId !== clientUserMessageId) {
-    throw new Error('Codex 没有确认接收选区')
+    throw new Error(t('Codex 没有确认接收选区', 'Codex did not confirm receipt of the selection.'))
   }
   return queuedSubmission.id
 }

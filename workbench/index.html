@@ -44,14 +44,16 @@
     button:enabled:hover { background: var(--shade); }
     button:disabled { opacity: .42; cursor: default; }
     :focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
-    #intent { color: var(--pine); font-weight: 600; }
+    #intent { color: var(--pine); font-weight: 600; white-space: nowrap; }
+    #location { overflow-wrap: anywhere; }
+    #project-link { white-space: nowrap; }
     #instruction { white-space: pre-wrap; background: var(--shade); padding: 9px 12px; border-left: 2px solid var(--pine); }
     form { margin-top: 2px; gap: 8px; }
     label { font-weight: 560; font-size: 13px; }
-    #send { color: #fff; font-size: 13px; padding: 7px 12px; background: #164e3a; border-color: transparent; }
+    #send { color: #fff; font-size: 13px; padding: 7px 12px; background: #164e3a; border-color: transparent; margin-left: auto; }
     #send:enabled:hover { background: #103c2d; }
     [hidden] { display: none !important; }
-    @media (max-width: 330px) {
+    @media (max-width: 350px) {
       #send { width: 100%; }
       .row { gap: 6px; }
       #pager { gap: 3px; }
@@ -63,7 +65,7 @@
     <header class="row">
       <h1><span>VibeLeaf</span>论文待办</h1>
       <div class="inline meta">
-        <span id="count"></span>
+        <span id="count" aria-live="polite"></span>
         <div class="inline" id="pager" hidden>
           <button id="previous" aria-label="上一条" title="上一条">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>

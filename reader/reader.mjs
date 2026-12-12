@@ -1,4 +1,73 @@
 import { getDocument, GlobalWorkerOptions, TextLayer } from '/pdfjs/pdf.mjs'
+import { en, locale, t, translatePage, bindLanguage } from '/vibeleaf-locale.mjs'
+
+translatePage({
+  '手机协作': 'Mobile',
+  '源码': 'Source',
+  '论文阅读 · VibeLeaf': 'Reader · VibeLeaf',
+  '返回我的论文': 'Back to my papers',
+  '论文阅读': 'Reader',
+  '打开源码': 'Open source',
+  '在 Overleaf 打开源码': 'Open source in Overleaf',
+  '手机': 'Mobile',
+  '关闭手机协作面板': 'Close mobile panel',
+  '手机指令处理方式': 'How to handle mobile requests',
+  '仅收集待办': 'Collect only',
+  '原会话自动处理': 'Auto in this chat',
+  '手机端网址': 'Mobile link',
+  '复制': 'Copy',
+  '手机打开网址，登录同一 Overleaf 账号。': 'Open the link on your phone and sign in to the same Overleaf account.',
+  '在手机输入': 'Enter on phone',
+  '协作范围与限制': 'Access and limits',
+  '只连接这篇论文。沿用当前会话的上下文和工具权限。若 Codex 要求审批，请在电脑确认。': 'Access is limited to this paper. Codex uses this chat’s context and tool permissions. Approve any prompts on your computer.',
+  '每次开启 8 小时，自动处理最多 20 次。手机上用「自己改」替换纯文本时不调用模型。': 'Each 8-hour session allows up to 20 automatic requests. Manual text replacements on your phone don’t use the model.',
+  '当前使用 HTTP 明文传输，请仅在可信网络中使用。': 'HTTP is unencrypted. Use only on a trusted network.',
+  '开启 8 小时': 'Start for 8 hours',
+  '请保持电脑唤醒，勿关闭 Codex 和本机阅读器。': 'Keep this computer awake with Codex and the reader open.',
+  '投稿与协作': 'Submissions',
+  '投稿': 'Submit',
+  '重新编译': 'Recompile',
+  '阅读工具': 'Reading tools',
+  '连接中': 'Connecting',
+  '翻页与缩放': 'Pages and zoom',
+  '上一页': 'Previous page',
+  '跳到第几页': 'Go to page',
+  '下一页': 'Next page',
+  '缩小': 'Zoom out',
+  '适应宽度': 'Fit to width',
+  '适宽': 'Fit',
+  '放大': 'Zoom in',
+  '协作记录': 'History',
+  '记录': 'History',
+  '编译报告': 'Build report',
+  '论文 PDF': 'Paper PDF',
+  '正在打开论文…': 'Opening paper…',
+  '关闭协作记录': 'Close history',
+  '本机会话': 'Local chat',
+  '选中文字，讨论或修改': 'Select text to discuss or edit',
+  '继续草稿': 'Resume draft',
+  '发送 PDF 选区给 Codex': 'Send PDF selection to Codex',
+  '批注': 'Note',
+  '丢弃草稿': 'Discard draft',
+  '收起批注': 'Minimize note',
+  '收起批注 (Esc)': 'Minimize note (Esc)',
+  '给 Codex 留言': 'Message Codex',
+  '想讨论什么？可以只发送选区': 'Ask a question or send just the selection',
+  '处理方式': 'Request type',
+  '讨论': 'Discuss',
+  '直接修改': 'Edit',
+  '发送给 Codex': 'Send to Codex',
+})
+
+document.querySelector('[data-vl-language]').addEventListener('click', event => {
+  if (sending || mobileAction || compiling || taskAction) {
+    event.preventDefault()
+    toast(t('请等待当前操作完成。', 'Wait for the current action to finish.'))
+  }
+})
+bindLanguage()
+
+const pageLabel = page => t('第 ' + page + ' 页', 'Page ' + page)
 
 GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.mjs'
 const byId = id => document.getElementById(id)
@@ -54,13 +123,13 @@ async function request(path, body) {
   if (body) {
     options.method = 'POST'
     options.headers = { 'Content-Type': 'application/json', 'X-Paper-Request': '1' }
-    if (!state?.projectId) throw new Error('请等待论文加载完成。')
+    if (!state?.projectId) throw new Error(t('请等待论文加载完成。', 'Wait for the paper to load.'))
     options.headers['X-Paper-Project'] = state.projectId
     options.body = JSON.stringify(body)
   }
   const response = await fetch('/api/' + path, options)
   const data = await response.json()
-  if (!response.ok || data.error) throw new Error(data.error || '请求失败，请重试。')
+  if (!response.ok || data.error) throw new Error(data.error || t('请求失败，请重试。', 'Request failed. Try again.'))
   return data
 }
 
@@ -82,8 +151,8 @@ function togglePanel(id, open) {
 
 function explainMode() {
   byId('mobile-explain').textContent = mobileAutomatic.checked
-    ? '当前会话空闲后自动处理，消耗 Codex 额度。8 小时内最多 20 次。'
-    : '指令保存在「记录」。回到电脑后，点击「发到会话」再处理。'
+    ? t('当前会话空闲后自动处理，消耗 Codex 额度。8 小时内最多 20 次。', 'Requests run when this chat is idle and count toward your Codex usage. Up to 20 requests in 8 hours.')
+    : t('指令保存在「记录」。回到电脑后，点击「发到会话」再处理。', 'Requests stay in History until you click “Send to chat” on this computer.')
 }
 
 byId('mobile-mode').addEventListener('change', explainMode)
@@ -99,16 +168,20 @@ function renderMobile(connected = true) {
   const minutes = expiresAt ? Math.ceil((expiresAt - Date.now()) / 60000) : null
   const expired = minutes !== null && minutes <= 0
   const mode = !connected ? 'offline' : !enabled || expired ? 'off' : online ? 'online' : 'offline'
-  let status = !connected ? '状态待确认' : expired ? '已到期' : !enabled ? '未开启' : online ? '电脑在线' : '电脑离线'
-  if (mode === 'online' && mobile.automatic) status = mobile.paired ? '手机已配对' : '等待配对'
+  let status = !connected ? t('状态待确认', 'Checking status')
+    : expired ? t('已到期', 'Expired')
+    : !enabled ? t('未开启', 'Off')
+    : online ? t('电脑在线', 'Computer online') : t('电脑离线', 'Computer offline')
+  if (mode === 'online' && mobile.automatic) status = mobile.paired ? t('手机已配对', 'Phone paired') : t('等待配对', 'Waiting for pairing')
   mobileToggle.dataset.state = mobilePanel.dataset.state = mode
-  mobileToggle.title = '手机协作 · ' + status
+  mobileToggle.title = t('手机协作 · ', 'Mobile · ') + status
   if (byId('mobile-status').textContent !== status) byId('mobile-status').textContent = status
   const hours = Math.floor(minutes / 60)
   byId('mobile-remaining').textContent = enabled && minutes > 0
-    ? '剩余 ' + (hours ? hours + ' 小时 ' : '') + (minutes % 60 ? minutes % 60 + ' 分钟' : '') : ''
+    ? t('剩余 ', '') + (hours ? hours + t(' 小时 ', 'h ') : '')
+      + (minutes % 60 ? minutes % 60 + t(' 分钟', 'm ') : '') + t('', 'left') : ''
   mobileSwitch.disabled = Boolean(mobileAction) || (!connected && !enabled)
-  mobileSwitch.textContent = mobileAction || (enabled ? '停止协作' : '开启 8 小时')
+  mobileSwitch.textContent = mobileAction || (enabled ? t('停止协作', 'Stop sharing') : t('开启 8 小时', 'Start for 8 hours'))
   mobileSwitch.classList.toggle('primary', !enabled)
   byId('mobile-mode').disabled = enabled || Boolean(mobileAction)
   if (enabled) byId(mobile.automatic ? 'mobile-automatic' : 'mobile-queue').checked = true
@@ -138,36 +211,45 @@ function renderSummary(summary) {
   const citations = summary?.undefinedCitations || []
   const hasIssues = summary?.warningCount || warnings.length || refs.length || citations.length
   const mode = !summary ? 'waiting' : !summary.builtCleanly ? 'failed' : hasIssues ? 'warning' : 'clean'
-  const label = { waiting: '准备中', failed: '编译异常', warning: '有警告', clean: '编译通过' }[mode]
+  const label = { waiting: t('准备中', 'Preparing'), failed: t('编译异常', 'Build failed'), warning: t('有警告', 'Warnings'), clean: t('编译通过', 'Compiled') }[mode]
   byId('build').dataset.status = mode
   byId('build-label').textContent = label
-  byId('build').setAttribute('aria-label', label + '，查看编译报告')
-  diagnostics.replaceChildren(element('h2', '编译报告 · ' + label))
-  for (const [kind, items] of [['错误', summary?.errors], ['未定义的引用', refs], ['未找到的文献', citations], ['警告', warnings]]) {
+  byId('build').setAttribute('aria-label', label + t('，查看编译报告', ', view build report'))
+  diagnostics.replaceChildren(element('h2', t('编译报告 · ', 'Build report · ') + label))
+  for (const [kind, items] of [
+    [t('错误', 'Errors'), summary?.errors],
+    [t('未定义的引用', 'Undefined references'), refs],
+    [t('未找到的文献', 'Missing citations'), citations],
+    [t('警告', 'Warnings'), warnings],
+  ]) {
     for (const item of items || []) {
       const location = [item.file, item.line].filter(Boolean).join(':')
       diagnostics.append(element('p', [kind, location, item.message ?? item].filter(Boolean).join(' · ')))
     }
   }
-  if (mode === 'clean') diagnostics.append(element('p', '无错误或警告。'))
-  if (mode === 'failed' && state.buildId) diagnostics.append(element('p', '当前显示上次可用的 PDF。'))
+  if (mode === 'clean') diagnostics.append(element('p', t('无错误或警告。', 'No errors or warnings.')))
+  if (mode === 'failed' && state.buildId) diagnostics.append(element('p', t('当前显示上次可用的 PDF。', 'Showing the last available PDF.')))
   if (mode === 'failed' && mobilePanel.hidden) togglePanel('diagnostics', true)
 }
 
 function taskStatus(task) {
-  if (task.status === 'cancelled') return '已取消'
-  if (task.status === 'done') return task.lastUndo ? '已撤回修改' : '已完成'
-  if (task.lastUndo) return '已撤回，等待编译'
-  if (task.delivery === 'failed') return '投递失败'
-  if (task.delivery === 'waiting') return task.mobile && task.automatic === false ? '待电脑确认' : '等待当前会话空闲'
-  if (task.delivery === 'queued') return '会话队列已收件'
-  if (task.changes?.length) return '已修改，等待编译'
-  if (task.approved) {
-    return task.delivery === 'read' ? '修改请求已读取' : '正在提交修改请求'
+  if (task.status === 'cancelled') return t('已取消', 'Canceled')
+  if (task.status === 'done') return task.lastUndo ? t('已撤回修改', 'Changes undone') : t('已完成', 'Complete')
+  if (task.lastUndo) return t('已撤回，等待编译', 'Undone · awaiting build')
+  if (task.delivery === 'failed') return t('投递失败', 'Delivery failed')
+  if (task.delivery === 'waiting') {
+    return task.mobile && task.automatic === false
+      ? t('待电脑确认', 'Awaiting desktop approval')
+      : t('等待当前会话空闲', 'Waiting for this chat to be idle')
   }
-  if (task.reply) return '已回复'
-  if (task.delivery === 'read') return 'Codex 已读取'
-  return '等待投递'
+  if (task.delivery === 'queued') return t('会话队列已收件', 'Queued in chat')
+  if (task.changes?.length) return t('已修改，等待编译', 'Edited · awaiting build')
+  if (task.approved) {
+    return task.delivery === 'read' ? t('修改请求已读取', 'Edit request read') : t('正在提交修改请求', 'Sending edit request')
+  }
+  if (task.reply) return t('已回复', 'Replied')
+  if (task.delivery === 'read') return t('Codex 已读取', 'Read by Codex')
+  return t('等待投递', 'Pending delivery')
 }
 
 function actionButton(label, name, id) {
@@ -185,26 +267,26 @@ function renderTasks(tasks) {
   byId('count').textContent = tasks.length ? String(tasks.length) : ''
   const opened = new Set(Array.from(list.querySelectorAll('details[open]'), node => node.dataset.change))
   const fragment = document.createDocumentFragment()
-  if (!tasks.length) fragment.append(element('p', '在论文中选中文字，发送后可在这里查看进度与修改。', 'empty'))
+  if (!tasks.length) fragment.append(element('p', t('在论文中选中文字，发送后可在这里查看进度与修改。', 'Select text in the paper and send a note. Replies and edits will appear here.'), 'empty'))
   for (const task of tasks) {
     const article = element('article')
     const meta = element('div', undefined, 'meta')
     const label = element('span', taskStatus(task), 'label')
     if (task.delivery === 'failed') label.classList.add('error')
-    if (task.mobile) meta.append(element('span', task.wholePaper ? '手机 · 全文' : '手机', 'mobile-origin'))
+    if (task.mobile) meta.append(element('span', task.wholePaper ? t('手机 · 全文', 'Mobile · full paper') : t('手机', 'Mobile'), 'mobile-origin'))
     meta.append(label)
     if (task.createdAt) {
       const date = new Date(task.createdAt)
-      meta.append(element('time', date.toLocaleString('zh-CN', {
-        month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
+      meta.append(element('time', date.toLocaleString(locale, {
+        month: en ? 'short' : 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
       })))
     }
     article.append(meta)
     const point = task.points?.[0]
     if (!task.wholePaper && point) {
       const source = task.locations?.[0]
-      const location = element('button', '第 ' + point.page + ' 页' + (source ? ' · ' + source.file + ':' + source.line : ''), 'location')
-      location.title = '定位到 PDF 选区'
+      const location = element('button', pageLabel(point.page) + (source ? ' · ' + source.file + ':' + source.line : ''), 'location')
+      location.title = t('定位到 PDF 选区', 'Go to selection in PDF')
       location.addEventListener('click', () => {
         if (matchMedia('(max-width: 850px)').matches) togglePanel('history', false)
         jumpTo(point.page, point)
@@ -218,24 +300,24 @@ function renderTasks(tasks) {
       const details = element('details')
       details.dataset.change = task.id + '-' + index
       details.open = opened.has(details.dataset.change)
-      details.append(element('summary', '查看修改 · ' + change.filePath),
+      details.append(element('summary', t('查看修改 · ', 'Changes · ') + change.filePath),
         element('pre', '− ' + change.oldText, 'old'), element('pre', '+ ' + change.newText, 'new'))
       article.append(details)
     }
     const actions = element('div', undefined, 'task-buttons')
-    if (task.canUndo) actions.append(actionButton('撤回修改', 'undo', task.id))
+    if (task.canUndo) actions.append(actionButton(t('撤回修改', 'Undo changes'), 'undo', task.id))
     if (task.status === 'pending' && !task.lastUndo) {
-      if (task.delivery === 'failed' && !task.manual && !task.changes?.length) actions.append(actionButton('重新投递', 'retry', task.id))
+      if (task.delivery === 'failed' && !task.manual && !task.changes?.length) actions.append(actionButton(t('重新投递', 'Retry'), 'retry', task.id))
       if (task.delivery === 'waiting' && task.mobile && task.automatic === false && !task.manual && !task.changes?.length) {
-        actions.append(actionButton('发到会话', 'retry', task.id))
+        actions.append(actionButton(t('发到会话', 'Send to chat'), 'retry', task.id))
       }
       if (!task.changes?.length) {
         if (!task.wholePaper && !task.approved && !task.manual && task.intent === 'discuss' && task.reply && task.delivery === 'read' && task.canApply !== false) {
-          const approve = actionButton('按建议修改', 'approve', task.id)
+          const approve = actionButton(t('按建议修改', 'Apply suggestion'), 'approve', task.id)
           approve.dataset.reply = task.reply
           actions.append(approve)
         }
-        const cancel = actionButton('取消待办', 'cancel', task.id)
+        const cancel = actionButton(t('取消待办', 'Cancel'), 'cancel', task.id)
         cancel.disabled = task.delivery === 'sending'
         actions.append(cancel)
       }
@@ -316,7 +398,7 @@ async function paint(sheet) {
   } catch (error) {
     if (!canvas.isConnected) return
     release(sheet)
-    sheet.node.append(element('p', '此页渲染失败，重新打开或调整缩放可重试。', 'render-error'))
+    sheet.node.append(element('p', t('此页渲染失败，重新打开或调整缩放可重试。', 'Could not render this page. Reopen the paper or change the zoom to retry.'), 'render-error'))
     console.error(error)
   }
 }
@@ -335,7 +417,7 @@ function layout(position = readingPosition()) {
     sheet.node.style.height = sheet.viewport.height + 'px'
     sheet.node.style.setProperty('--total-scale-factor', sheet.viewport.scale * sheet.viewport.userUnit)
   }
-  byId('fit').textContent = zoom === 'fit' ? '适宽' : Math.round(scale * 75) + '%'
+  byId('fit').textContent = zoom === 'fit' ? t('适宽', 'Fit') : Math.round(scale * 75) + '%'
   byId('out').disabled = scale <= .25
   byId('in').disabled = scale >= 4
   const target = sheets[Math.min(sheets.length, position.page) - 1].node
@@ -369,7 +451,7 @@ async function openPdf(buildId) {
       const pdfPage = await pdf.getPage(index + 1)
       const node = element('div', undefined, 'sheet')
       node.dataset.page = index + 1
-      node.setAttribute('aria-label', '第 ' + (index + 1) + ' 页')
+      node.setAttribute('aria-label', pageLabel(index + 1))
       return { node, pdfPage, width: pdfPage.getViewport({ scale: 1 }).width }
     }))
     const position = sheets.length ? readingPosition() : saved
@@ -407,7 +489,7 @@ async function refresh() {
         byId('compile').disabled = false
       }
       positionKey = 'paper-position:' + state.projectUrl
-      const title = state.title || '论文阅读'
+      const title = state.title || t('论文阅读', 'Reader')
       byId('title').textContent = title
       byId('title').title = title
       document.title = title + ' · VibeLeaf'
@@ -416,7 +498,7 @@ async function refresh() {
         editor.href = state.projectUrl
         editor.hidden = false
       }
-      byId('thread-name').textContent = state.threadLabel || '当前 Codex 会话'
+      byId('thread-name').textContent = state.threadLabel || t('当前 Codex 会话', 'Current Codex chat')
       byId('thread-name').title = byId('thread-name').textContent
       if (previous?.mobile?.enabled && !state.mobile?.enabled) mobileAutomatic.checked = true
       renderMobile()
@@ -433,18 +515,18 @@ async function refresh() {
         })
         if (updated) {
           byId('count').classList.add('unread')
-          if (!before.has(updated.id)) toast('收到手机指令，点「记录」查看。')
-          else toast(updated.changes?.length ? '论文已修改，可在「记录」核对差异。' : '收到回复，可在「记录」查看。')
+          if (!before.has(updated.id)) toast(t('收到手机指令，点「记录」查看。', 'New mobile request. Open History to review it.'))
+          else toast(updated.changes?.length ? t('论文已修改，可在「记录」核对差异。', 'Paper updated. Review the changes in History.') : t('收到回复，可在「记录」查看。', 'New reply in History.'))
         }
       }
-      if (!state.buildId && !sheets.length) byId('loading').textContent = '暂无可用 PDF。请查看编译报告，修复后重新编译。'
+      if (!state.buildId && !sheets.length) byId('loading').textContent = t('暂无可用 PDF。请查看编译报告，修复后重新编译。', 'No PDF available. Check the build report, fix the errors and recompile.')
       byId('thread').dataset.online = 'true'
       byId('network').hidden = true
     } catch (error) {
       renderMobile(false)
       byId('thread').dataset.online = 'false'
       byId('network').hidden = false
-      byId('network').textContent = '无法更新论文，正在重连。' + error.message
+      byId('network').textContent = t('无法更新论文，正在重连。', 'Could not refresh the paper. Reconnecting. ') + error.message
     } finally {
       refreshing = null
     }
@@ -514,9 +596,9 @@ function restoreNote() {
 function checkDraft() {
   const error = byId('selection-error')
   let reason = ''
-  if (!draft) reason = '请先在 PDF 中重新选择原文。'
-  else if (draft.buildId !== state.buildId) reason = '论文已重新编译，请在新 PDF 上重新划词。'
-  else if (draft.selectedText.length > 4000) reason = '选区超过 4000 字符，请分段发送。'
+  if (!draft) reason = t('请先在 PDF 中重新选择原文。', 'Select the original text in the PDF again.')
+  else if (draft.buildId !== state.buildId) reason = t('论文已重新编译，请在新 PDF 上重新划词。', 'The paper was recompiled. Select the text again in the new PDF.')
+  else if (draft.selectedText.length > 4000) reason = t('选区超过 4000 字符，请分段发送。', 'Select up to 4,000 characters at a time.')
   error.textContent = reason
   error.hidden = !reason
   byId('send').disabled = sending || Boolean(reason)
@@ -560,7 +642,7 @@ resume.addEventListener('click', () => {
   if (matchMedia('(max-width: 850px)').matches) togglePanel('history', false)
   if (draft) jumpTo(draft.points[0].page, draft.points[0])
   byId('quote').hidden = !draft
-  if (!draft) byId('selection-page').textContent = '草稿'
+  if (!draft) byId('selection-page').textContent = t('草稿', 'Draft')
   composer.hidden = false
   checkDraft()
   updateNoteControls()
@@ -569,7 +651,7 @@ resume.addEventListener('click', () => {
   instruction.focus({ preventScroll: true })
 })
 deleteNote.addEventListener('click', () => {
-  if (!sending && confirm('丢弃这条未发送的批注？')) clearSelection()
+  if (!sending && confirm(t('丢弃这条未发送的批注？', 'Discard this unsent note?'))) clearSelection()
 })
 
 function capture() {
@@ -584,14 +666,14 @@ function capture() {
   const points = [pointFor(rects[0])]
   if (rects.length > 1) points.push(pointFor(rects.at(-1)))
   if (points.some(point => !point)) {
-    toast('选区位置无法识别，请在 PDF 正文中重新划词。')
+    toast(t('选区位置无法识别，请在 PDF 正文中重新划词。', 'Could not locate the selection. Select text in the PDF again.'))
     return
   }
   const changed = !draft || draft.selectedText !== text || draft.buildId !== activeBuild ||
     draft.points[0].page !== points[0].page
   if (changed && instruction.value.trim()) {
     noteInfo.hidden = false
-    noteInfo.textContent = '已保留草稿，请核对新选区。'
+    noteInfo.textContent = t('已保留草稿，请核对新选区。', 'Draft restored. Check the new selection.')
   }
   draft = {
     id: changed ? crypto.randomUUID().replaceAll('-', '').slice(0, 24) : draft.id,
@@ -600,7 +682,7 @@ function capture() {
   if (CSS.highlights) CSS.highlights.set('paper-selection', new Highlight(range.cloneRange()))
   byId('quote').hidden = false
   byId('quote').textContent = text
-  byId('selection-page').textContent = '第 ' + points[0].page + ' 页 · ' + text.length + ' 字'
+  byId('selection-page').textContent = pageLabel(points[0].page) + ' · ' + text.length + t(' 字', text.length === 1 ? ' character' : ' characters')
   composer.hidden = false
   updateNoteControls()
   togglePanel('diagnostics', false)
@@ -610,8 +692,10 @@ function capture() {
 
 function setIntent() {
   const edit = composer.elements.intent.value === 'edit'
-  instruction.placeholder = edit ? '默认润色，保留事实、引用和公式' : '想讨论什么？可以只发送选区'
-  byId('send').querySelector('span').textContent = edit ? '提交修改' : '发到当前会话'
+  instruction.placeholder = edit
+    ? t('默认润色，保留事实、引用和公式', 'Polish the wording. Keep facts, citations and formulas.')
+    : t('想讨论什么？可以只发送选区', 'Ask a question or send just the selection')
+  byId('send').querySelector('span').textContent = edit ? t('提交修改', 'Request edit') : t('发到当前会话', 'Send to chat')
 }
 
 instruction.addEventListener('input', saveNote)
@@ -631,7 +715,7 @@ composer.addEventListener('submit', async event => {
   try {
     await update('selection', { ...draft, intent: composer.elements.intent.value, instruction: instruction.value.trim() })
     const task = state.tasks.find(item => item.id === draft.id)
-    toast(task ? taskStatus(task) : '选区已提交，可在记录中查看投递状态。')
+    toast(task ? taskStatus(task) : t('选区已提交，可在记录中查看投递状态。', 'Selection sent. Check delivery in History.'))
     clearSelection()
   } catch (error) {
     // The task may have been saved before the Codex queue failed. Retry the saved
@@ -642,7 +726,7 @@ composer.addEventListener('submit', async event => {
       clearSelection()
       togglePanel('history', true)
       historyPanel.scrollTop = 0
-      toast(task.delivery === 'failed' ? '选区已保存，投递失败。请在记录中重新投递。' : taskStatus(task))
+      toast(task.delivery === 'failed' ? t('选区已保存，投递失败。请在记录中重新投递。', 'Selection saved but delivery failed. Retry in History.') : taskStatus(task))
       return
     }
     byId('selection-error').textContent = error.message
@@ -662,18 +746,18 @@ byId('compile').addEventListener('click', async event => {
   const button = event.currentTarget
   button.disabled = true
   button.setAttribute('aria-busy', 'true')
-  button.querySelector('span').textContent = '编译中'
+  button.querySelector('span').textContent = t('编译中', 'Compiling')
   try {
     await update('compile', {})
-    if (!byId('network').hidden) toast('已提交编译，正在等待最新 PDF。')
-    else if (state?.summary?.builtCleanly) toast('编译完成，PDF 已更新。')
+    if (!byId('network').hidden) toast(t('已提交编译，正在等待最新 PDF。', 'Build requested. Waiting for the new PDF.'))
+    else if (state?.summary?.builtCleanly) toast(t('编译完成，PDF 已更新。', 'Compiled. PDF updated.'))
     else togglePanel('diagnostics', true)
   } catch (error) {
     toast(error.message)
   } finally {
     button.disabled = false
     button.setAttribute('aria-busy', 'false')
-    button.querySelector('span').textContent = '重新编译'
+    button.querySelector('span').textContent = t('重新编译', 'Recompile')
     compiling = false
   }
 })
@@ -682,13 +766,16 @@ byId('tasks').addEventListener('click', async event => {
   const button = event.target.closest('button[data-action]')
   if (!button || taskAction) return
   const { action, id } = button.dataset
-  if (action === 'approve' && !confirm('确认按这条建议修改论文源码？')) return
+  if (action === 'approve' && !confirm(t('确认按这条建议修改论文源码？', 'Apply this suggestion to the paper’s source?'))) return
   taskAction = true
   const controls = button.parentElement.querySelectorAll('button:enabled')
   for (const control of controls) control.disabled = true
   try {
     const message = {
-      undo: '已撤回修改。', retry: '已提交到当前会话。', cancel: '已取消待办。', approve: '修改请求已发到当前会话。',
+      undo: t('已撤回修改。', 'Changes undone.'),
+      retry: t('已提交到当前会话。', 'Sent to this chat.'),
+      cancel: t('已取消待办。', 'Request canceled.'),
+      approve: t('修改请求已发到当前会话。', 'Edit request sent to this chat.'),
     }[action]
     await update(action, { id, reply: button.dataset.reply }, message)
   } catch (error) {
@@ -715,10 +802,10 @@ byId('mobile-copy').addEventListener('click', async () => {
   const link = byId('mobile-url')
   try {
     await navigator.clipboard.writeText(link.textContent)
-    toast('已复制手机端网址。')
+    toast(t('已复制手机端网址。', 'Mobile link copied.'))
   } catch {
     document.getSelection().selectAllChildren(link)
-    toast('浏览器未允许自动复制。网址已选中，请按 ⌘ / Ctrl + C。')
+    toast(t('浏览器未允许自动复制。网址已选中，请按 ⌘ / Ctrl + C。', 'Clipboard access denied. Press ⌘C or Ctrl+C to copy the selected link.'))
   }
 })
 
@@ -726,12 +813,12 @@ mobileSwitch.addEventListener('click', async () => {
   if (mobileAction || !state?.mobile || mobileSwitch.disabled) return
   const enabled = !state.mobile.enabled
   const body = enabled ? { enabled, automatic: mobileAutomatic.checked } : { enabled }
-  mobileAction = enabled ? '正在开启' : '正在停止'
+  mobileAction = enabled ? t('正在开启', 'Starting…') : t('正在停止', 'Stopping…')
   renderMobile()
   try {
     await update('mobile', body)
-    if (!byId('network').hidden) toast('等待确认手机协作状态。')
-    else if (state.mobile?.enabled === enabled) toast(enabled ? '手机协作已开启。' : '手机协作已停止。')
+    if (!byId('network').hidden) toast(t('等待确认手机协作状态。', 'Checking mobile access.'))
+    else if (state.mobile?.enabled === enabled) toast(enabled ? t('手机协作已开启。', 'Mobile access enabled.') : t('手机协作已停止。', 'Mobile access stopped.'))
   } catch (error) {
     await refreshAfterRequest()
     toast(error.message)

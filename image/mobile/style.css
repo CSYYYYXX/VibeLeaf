@@ -28,8 +28,10 @@ header { min-height: 50px; color: var(--teal); }
 header .folio { width: 44px; padding: 0; margin-left: -8px; }
 header a svg { width: 16px; height: 16px; }
 header a { flex: none; font-size: 13px; padding-inline: 7px; gap: 4px; color: var(--teal); }
+header [data-vl-language] { flex: none; min-width: 40px; padding: 0 6px; font-size: 13px; font-weight: 600; }
 h1 { font-size: 15px; font-weight: 600; letter-spacing: -.01em; flex: 1; color: var(--ink); }
 h2 { font: 650 19px/1.45 "Songti SC", "Noto Serif CJK SC", serif; }
+:lang(en) h2 { font-family: Georgia, serif; font-weight: 600; }
 nav { background: var(--wash); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 nav button { padding-inline: 7px; min-width: 40px; }
 #page { text-align: center; width: 40px; min-height: 31px; font-size: 16px; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); }
@@ -79,7 +81,7 @@ dialog::backdrop { background: #11231f52; }
 #pairing details p { margin-top: 5px; }
 #pairing .back { font-size: 13px; justify-self: start; padding: 0; color: var(--teal); }
 #composer > .line { min-height: 28px; }
-#composer #whole { min-height: 40px; }
+#composer #whole { min-height: 40px; flex: none; font-size: 13px; }
 #mode, #reason { font-size: 13px; }
 #reason { color: var(--ink); }
 #target { font-size: 13px; font-weight: 500; color: var(--muted); overflow-wrap: anywhere; }
@@ -107,7 +109,12 @@ summary { cursor: pointer; padding-block: 10px; }
 #history details div { font: 13px/1.6 monospace; padding: 7px; background: #e7f5ee; }
 #history details div:first-of-type, .warn { color: var(--warn); background: #fff1ea; }
 #toast { position: fixed; bottom: calc(106px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: #222a28; color: white; padding: 9px 15px; border-radius: 7px; width: max-content; max-width: 90%; pointer-events: none; font-size: 13px; }
-@media (max-width: 499px) { .wide { display: none; } }
+@media (max-width: 540px) {
+  header { padding-inline: 8px; gap: 1px; }
+  header a { width: 40px; padding: 0; }
+  header a svg { width: 18px; height: 18px; }
+  header a span { display: none; }
+}
 @media (max-width: 399px) {
   #refresh span { display: none; }
   nav { padding-inline: 6px; gap: 0; }
@@ -119,7 +126,10 @@ summary { cursor: pointer; padding-block: 10px; }
   #fit { min-width: 41px; }
   #page { width: 35px; }
   #refresh { gap: 2px; }
-  header a svg, #compose svg, #receipts svg { display: none; }
+  #compose svg, #receipts svg { display: none; }
+  :lang(en) #hint { display: none; }
+  :lang(en) #compose { gap: 3px; font-size: 13px; }
+  :lang(en) #scope { padding-right: 6px; }
   footer { padding-inline: 8px; }
   #receipts { padding-inline: 9px; }
   nav button { min-width: 34px; }

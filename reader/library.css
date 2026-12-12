@@ -24,6 +24,7 @@ header .frame { min-height: 64px; }
 nav { gap: 6px; }
 button, input, a { font: inherit; color: inherit; border: 0; background: transparent; }
 button, a { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; font-size: 13px; font-weight: 510; border-radius: 6px; min-height: 35px; padding: 0 11px; white-space: nowrap; }
+[data-vl-language] { color: var(--muted); font-size: 12px; padding-inline: 7px; min-width: 36px; }
 button:disabled { cursor: wait; }
 button:enabled:hover, a:hover { background: #eef0eb; }
 .primary { background: var(--pine); color: white; padding-inline: 14px; margin-left: 10px; }
@@ -76,6 +77,7 @@ time, #limit { font-variant-numeric: tabular-nums; font-size: 13px; color: var(-
 #empty-mark { width: 98px; height: auto; color: var(--pine); stroke-width: 1.2; margin-bottom: 14px; }
 #empty-mark:not([hidden]) + p { color: var(--ink); font: 600 21px/1.4 var(--serif); }
 #limit { padding: 14px 0; }
+:where(:lang(en)) .columns, :where(:lang(en)) li { grid-template-columns: minmax(0, 1fr) 176px 190px; }
 @media (max-width: 800px) {
   .columns, li { grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding-inline: 3px; }
   .columns > span { display: none; }
@@ -106,7 +108,9 @@ time, #limit { font-variant-numeric: tabular-nums; font-size: 13px; color: var(-
   .actions a svg { width: 18px; height: 18px; }
   .name, li:only-child .name { font-size: 16px; }
 }
-@media (max-width: 370px) {
+@media (max-width: 390px) {
+  nav [data-vl-language] { min-width: 32px; padding-inline: 4px; }
+  nav a { padding-inline: 5px; }
   .primary svg, .name svg { display: none; }
   time, .error { padding-left: 0; margin-left: 0; }
 }

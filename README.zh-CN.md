@@ -14,9 +14,9 @@
 
 VibeLeaf 用 MCP 把**自托管的 Overleaf 社区版**接到你的编程助手。选中编译后的 PDF 文字，助手就能拿到原文、页码和对应的源码位置。用 Codex 桌面端打开阅读器时，选区会直接发回打开它的那条会话。
 
-![在 PDF 中划选一句结论，询问措辞，确认建议后查看重新编译的 PDF 和源码差异。](docs/media/reader.gif)
+![在 PDF 中划选一句结论，询问措辞，确认建议后查看重新编译的 PDF 和源码差异。](docs/media/zh-CN/reader.gif)
 
-<p align="center"><a href="docs/media/reader.png">查看最终修改对照图</a> · 约 14 秒。动图录自实际阅读器，论文为合成样稿，助手回复和编译回执由本地测试模拟。</p>
+<p align="center"><a href="docs/media/zh-CN/reader.png">查看最终修改对照图</a> · 约 14 秒。动图录自实际阅读器，论文为合成样稿，助手回复和编译回执由本地测试模拟。</p>
 
 ## 从一句话改起
 
@@ -30,7 +30,9 @@ VibeLeaf 用 MCP 把**自托管的 Overleaf 社区版**接到你的编程助手�
 
 ## 快速开始
 
-需要已部署 [VibeLeaf Web 镜像](#部署) 的站点、论文编辑权限、Node.js 22.13 或更高版本。登录时使用 Chrome、Chromium、Edge 或 Brave。扩展界面目前为简体中文。单独安装连接程序无法给 overleaf.com 添加这些功能。
+需要已部署 [VibeLeaf Web 镜像](#部署) 的站点、论文编辑权限、Node.js 22.13 或更高版本。登录时使用 Chrome、Chromium、Edge 或 Brave。单独安装连接程序无法给 overleaf.com 添加这些功能。
+
+**界面语言**默认跟随浏览器。中文浏览器显示简体中文，其他浏览器显示英文。点击「EN」或「中文」切换，站点和本机阅读器分别记住选择。内嵌 MCP 面板跟随浏览器。切换时论文原文和作者留言保持原样。
 
 1. 从账号菜单进入「连接设置」，或在站点打开 `/user/agent-connections`。选择客户端，下载连接程序。
 2. 解压后在目录中运行页面给出的命令。按浏览器提示登录同一账号，保留解压目录。
@@ -73,9 +75,9 @@ Codex 阅读器需要本机 App Server 支持 `thread/read` 和实验性的 `thr
 ## 从手机继续
 
 <p align="center">
-  <img src="docs/media/mobile-compose.png" width="36%" alt="在手机上划选原句并输入问题">
+  <img src="docs/media/zh-CN/mobile-compose.png" width="36%" alt="在手机上划选原句并输入问题">
   &nbsp;&nbsp;
-  <img src="docs/media/mobile.png" width="36%" alt="收到原会话的回复，核对后可确认改稿">
+  <img src="docs/media/zh-CN/mobile.png" width="36%" alt="收到原会话的回复，核对后可确认改稿">
 </p>
 
 在电脑阅读器开启「手机协作」，手机登录同一 HTTPS 站点并打开 `/mobile`。请保持电脑唤醒、联网，让 Codex 和阅读器持续运行。
@@ -89,7 +91,7 @@ Codex 阅读器需要本机 App Server 支持 `thread/read` 和实验性的 `thr
 
 ## 和共同作者协作
 
-![示例论文的投稿日历、任务负责人、倒计时和本地截止时间。](docs/media/workspace.png)
+![示例论文的投稿日历、任务负责人、倒计时和本地截止时间。](docs/media/zh-CN/workspace.png)
 
 - **投稿日历**按会议时区记录各阶段截止时间，支持 AoE，也可以导出 iCalendar 文件。
 - **作者分工**把章节分给共同作者，写明验收要求，跟踪完成情况。
@@ -106,7 +108,7 @@ git clone https://github.com/CSYYYYXX/VibeLeaf.git
 cd VibeLeaf
 pnpm install --frozen-lockfile
 pnpm release
-docker build -f image/Dockerfile -t vibeleaf:0.5.0 .
+docker build -f image/Dockerfile -t vibeleaf:0.6.0 .
 ```
 
 `pnpm release` 运行测试、构建浏览器资源，在 `dist/` 下生成源码包、连接程序和 `SHA256SUMS`。登录用户可以从站点下载两个包。
@@ -118,7 +120,7 @@ docker build -f image/Dockerfile -t vibeleaf:0.5.0 .
 
 ```sh
 docker build -f image/texlive.Dockerfile -t overleaf-tex:6.3.4 .
-docker build --build-arg RUNTIME_IMAGE=overleaf-tex:6.3.4 -f image/Dockerfile -t vibeleaf:0.5.0 .
+docker build --build-arg RUNTIME_IMAGE=overleaf-tex:6.3.4 -f image/Dockerfile -t vibeleaf:0.6.0 .
 ```
 
 </details>
@@ -128,7 +130,7 @@ docker build --build-arg RUNTIME_IMAGE=overleaf-tex:6.3.4 -f image/Dockerfile -t
 ```yaml
 services:
   sharelatex:
-    image: vibeleaf:0.5.0
+    image: vibeleaf:0.6.0
     environment:
       OVERLEAF_APP_NAME: VibeLeaf
 ```
